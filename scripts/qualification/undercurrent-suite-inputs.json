@@ -1,0 +1,29 @@
+{
+  "producer": {
+    "run": 46796031317,
+    "artifact": 15566285001
+  },
+  "undercurrent": {
+    "archive": "undercurrent-0.1.0-beta.1-macos-arm64.tar.gz",
+    "archiveSha256": "7cac1904a4f431781758b3b1a5db9f69ec0200ad3966927f0c12efececb24ac0",
+    "manifestSha256": "bdbb6c844c63b66d8386187bf54d961fcfd4f87a15a1fdd7f9a69873f76239a9",
+    "release": "6f24ea50c93a2801176f77b8568a3331fdf247e65433bea302a37f9c968d7e68",
+    "selection": "undercurrent",
+    "size": 42838747,
+    "sourceRevision": "8c2fbadbf2cb01cb556c96ad1a37c202ee174b58",
+    "target": "macos-arm64",
+    "version": "0.1.0-beta.1"
+  },
+  "suite": {
+    "desktop": {
+      "build": "b1eb403f52a2d1dc0cbd6c291bd3ed3beaace3736a9a06858586d1b3b1783066",
+      "asset": "aixand-suite-0.1.0-alpha.7-macos-arm64-update.app.tar.gz",
+      "sha256": "2c4d51ca5489aa0a1c6616946d60bed0c5dcda279989bf22e30801cff484ea4a"
+    },
+    "server": {
+      "build": "422a40742ed9b8c719ffc6e1d56e9f48d59a060b746acf975e26e6e66350e40c",
+      "asset": "Aixand-Server-macos-arm64-setup",
+      "sha256": "66074134317c8bbec58959f7b6ce66ac083adef92ac21687814d0337fa6e5d88"
+    }
+  }
+}

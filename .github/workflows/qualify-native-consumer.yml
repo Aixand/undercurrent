@@ -1,0 +1,58 @@
+name: Qualify Undercurrent with the packaged consumer
+on:
+  push:
+    branches: [qa/undercurrent-native-consumer]
+    paths: ['.github/workflows/qualify-native-consumer.yml', 'scripts/qualification/*']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  macos:
+    runs-on: macos-26
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        role: [desktop, server]
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          repository: ${{ vars.NATIVE_CONSUMER_QUALIFICATION_REPOSITORY }}
+          ref: 962e199e124fd2b977e5319eee87eee09f302828
+          path: suite-fixture
+          persist-credentials: false
+      - name: Fetch the exact qualified Undercurrent archive
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          input=scripts/qualification/undercurrent-suite-inputs.json
+          run=$(jq -er .producer.run "$input")
+          id=$(jq -er .producer.artifact "$input")
+          revision=$(jq -er .undercurrent.sourceRevision "$input")
+          name=release-assets-macOS-ARM64
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" |
+            jq -e --arg name "$name" --arg revision "$revision" --argjson run "$run" '.name==$name and .expired==false and .workflow_run.id==$run and .workflow_run.head_sha==$revision' >/dev/null
+          gh run download "$run" --name "$name" --dir build/undercurrent
+      - name: Test the independent and native maintenance paths
+        shell: bash
+        env:
+          ROLE: ${{ matrix.role }}
+          QUALIFICATION_FEED: ${{ secrets.NATIVE_CONSUMER_QUALIFICATION_FEED }}
+        run: |
+          test -n "$QUALIFICATION_FEED"
+          umask 077
+          envelope="$RUNNER_TEMP/qualification.json"
+          printf '%s\n' "$QUALIFICATION_FEED" > "$envelope"
+          unset QUALIFICATION_FEED
+          trap 'rm -f "$envelope"' EXIT
+          bash suite-fixture/scripts/qualification/qualify-undercurrent-macos.sh "$ROLE" "$envelope"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: undercurrent-consumer-macos-${{ matrix.role }}
+          path: build/proof/
+          if-no-files-found: warn
