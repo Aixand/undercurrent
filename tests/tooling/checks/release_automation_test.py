@@ -23,6 +23,7 @@ SPEC.loader.exec_module(release)
 VERSION = json.loads((ROOT / "undercurrent-package.json").read_text())["version"]
 TAG = "v" + VERSION
 PYTHON_VERSION = release.python_version(VERSION)
+WHEEL_STEM = "aixand-undercurrent-sdk".replace("-", "_") + "-" + PYTHON_VERSION
 COMMIT = "a" * 40
 
 
@@ -71,20 +72,20 @@ class ReleaseTests(unittest.TestCase):
         def wheel(name="aixand-undercurrent-sdk", version=PYTHON_VERSION, typed=True):
             stream = io.BytesIO()
             with zipfile.ZipFile(stream, "w") as archive:
-                archive.writestr(f"aixand_undercurrent_sdk-{PYTHON_VERSION}.dist-info/METADATA",
+                archive.writestr(f"{WHEEL_STEM}.dist-info/METADATA",
                                  f"Name: {name}\nVersion: {version}\nRequires-Python: >=3.11\n")
                 if typed:
                     archive.writestr("undercurrent/py.typed", "")
             return stream.getvalue()
         self.assertEqual(release.python_wheel(wheel(), VERSION),
-                         f"aixand_undercurrent_sdk-{PYTHON_VERSION}-py3-none-any.whl")
+                         f"{WHEEL_STEM}-py3-none-any.whl")
         for data in (wheel(name="undercurrent-sdk"), wheel(version="0.2.0"), wheel(typed=False)):
             with self.assertRaises(ValueError):
                 release.python_wheel(data, VERSION)
 
     def test_prepare_python_preserves_qualified_bytes_and_checks_commit(self):
         name = f"undercurrent-{VERSION}-linux-x86_64-gnu-sdk"
-        filename = f"aixand_undercurrent_sdk-{PYTHON_VERSION}-py3-none-any.whl"
+        filename = f"{WHEEL_STEM}-py3-none-any.whl"
         archive_path = self.root / (name + ".tar.gz")
         def write_archive(commit, wheels):
             with tarfile.open(archive_path, "w:gz") as archive:

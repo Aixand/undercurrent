@@ -89,7 +89,7 @@ def validate_python(version, root=ROOT):
 
 def python_wheel(data, version, root=ROOT):
     project = validate_python(version, root)
-    stem = "aixand_undercurrent_sdk-" + project["version"]
+    stem = project["name"].replace("-", "_") + "-" + project["version"]
     with zipfile.ZipFile(io.BytesIO(data)) as wheel:
         metadata = BytesParser().parsebytes(wheel.read(stem + ".dist-info/METADATA"))
         require(metadata["Name"] == project["name"] and metadata["Version"] == project["version"],
