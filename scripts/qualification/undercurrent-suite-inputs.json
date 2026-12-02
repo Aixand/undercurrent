@@ -1,16 +1,16 @@
 {
   "producer": {
-    "run": 46796031317,
-    "artifact": 15566285001
+    "run": 46814467180,
+    "artifact": 15574273143
   },
   "undercurrent": {
     "archive": "undercurrent-0.1.0-beta.1-macos-arm64.tar.gz",
-    "archiveSha256": "7cac1904a4f431781758b3b1a5db9f69ec0200ad3966927f0c12efececb24ac0",
-    "manifestSha256": "bdbb6c844c63b66d8386187bf54d961fcfd4f87a15a1fdd7f9a69873f76239a9",
-    "release": "6f24ea50c93a2801176f77b8568a3331fdf247e65433bea302a37f9c968d7e68",
+    "archiveSha256": "e9f06076b1fb40b868b5f2a2fee16b49d02280d16de6ff38cd55e6d4048b9d48",
+    "manifestSha256": "891d0b5dd02af548fea12ccf7d755cf5b8537373f010be073ec25369907ed055",
+    "release": "5a9dd9686e495c9abaeff60fca843b9a3f55058e387ca3fe39b70780a9a9147b",
     "selection": "undercurrent",
-    "size": 42838747,
-    "sourceRevision": "8c2fbadbf2cb01cb556c96ad1a37c202ee174b58",
+    "size": 42848077,
+    "sourceRevision": "61f8fbeb81160b410cdcf2f199093aa7de7d97a6",
     "target": "macos-arm64",
     "version": "0.1.0-beta.1"
   },
