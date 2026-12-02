@@ -3,7 +3,7 @@
   "schema_version": "undercurrent.package/v0.1.0-beta",
   "coordinate": "undercurrent",
   "name": "Undercurrent",
-  "version": "0.1.0-beta",
+  "version": "0.1.0-beta.1",
   "kind": "standalone_product",
   "release_status": "unpublished",
   "selection": {

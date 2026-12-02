@@ -22,6 +22,7 @@ from _support.processes import (assert_gone, exit_code, handle_signals, identiti
                                 isolated_environment, run, single_identity, terminate_identity)
 
 HELPER = ROOT / "scripts/release/release_bundle_qualification.py"
+VERSION = json.loads((ROOT / "undercurrent-package.json").read_text())["version"]
 INPUTS = {
     "package-manifest": "undercurrent-package.json", "package-schema": "schemas/undercurrent-package.schema.json",
     "config-schema": "schemas/config.schema.json", "license": "LICENSE",
@@ -86,7 +87,7 @@ def qualify(artifacts, work):
 
     try:
         for executable in (uc, daemon, session_host):
-            assert run([executable, "--version"], env=environment, cwd=runtime).stdout.strip() == f"{executable.name} 0.1.0-beta".encode()
+            assert run([executable, "--version"], env=environment, cwd=runtime).stdout.strip() == f"{executable.name} {VERSION}".encode()
             assert f"Usage: {executable.name}".encode() in run([executable, "--help"], env=environment, cwd=runtime).stdout
         assert "configuration is valid" in command("config", "validate")
         assert not identities(daemon) and not identities(session_host), "configuration/help launched a runtime process"
@@ -139,7 +140,7 @@ def make_report(adversarial, archive, manifest, package, artifacts):
         "schema": "undercurrent.release-bundle-qualification/v0.1.0-beta",
         "status": "passed",
         "coordinate": "undercurrent",
-        "package_version": "0.1.0-beta",
+        "package_version": VERSION,
         "platform": "linux-x86_64-gnu",
         "source_artifacts": {
             "combined_sha256": f"sha256:{artifacts}",

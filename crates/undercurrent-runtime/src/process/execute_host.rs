@@ -49,7 +49,8 @@ const MAXIMUM_SUPERVISOR_PREFIX_BYTES: usize = 4 * 1024;
 const EXECUTION_JOURNAL_VERSION: undercurrent_foundation::ReleaseVersion =
     undercurrent_foundation::ReleaseVersion::Current;
 const EXECUTION_JOURNAL_ALLOWANCE: usize = 64 * 1024;
-const SUPERVISOR_STATUS_MAGIC: &[u8] = concat!("UCHXSUP", env!("CARGO_PKG_VERSION")).as_bytes();
+// Keep the status pipe format bound to the protocol rather than the build version.
+const SUPERVISOR_STATUS_MAGIC: &[u8] = b"UCHXSUP0.1.0-beta";
 const SUPERVISOR_SPAWN_FAILED: u8 = 0;
 const SUPERVISOR_READY: u8 = 1;
 const SUPERVISOR_STARTED_FAILED: u8 = 2;

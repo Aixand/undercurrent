@@ -20,7 +20,9 @@ ROOT = Path(__file__).resolve().parents[3]
 SPEC = importlib.util.spec_from_file_location("release_automation", ROOT / "scripts/release/automation.py")
 release = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(release)
-TAG = "v0.1.0-beta"
+VERSION = json.loads((ROOT / "undercurrent-package.json").read_text())["version"]
+TAG = "v" + VERSION
+PYTHON_VERSION = release.python_version(VERSION)
 COMMIT = "a" * 40
 
 
@@ -58,7 +60,7 @@ class ReleaseTests(unittest.TestCase):
             release.python_version("1.2.3-preview")
         manifest = self.root / "python/pyproject.toml"
         original = manifest.read_text()
-        manifest.write_text(original.replace('version = "0.1.0b0"', 'version = "0.2.0"'))
+        manifest.write_text(original.replace(f'version = "{PYTHON_VERSION}"', 'version = "0.2.0"'))
         with self.assertRaisesRegex(ValueError, "Python version differs"):
             release.validate_versions(TAG, self.root)
         manifest.write_text(original.replace('name = "aixand-undercurrent-sdk"', 'name = "undercurrent-sdk"'))
@@ -66,34 +68,34 @@ class ReleaseTests(unittest.TestCase):
             release.validate_versions(TAG, self.root)
 
     def test_python_wheel_metadata_and_typing(self):
-        def wheel(name="aixand-undercurrent-sdk", version="0.1.0b0", typed=True):
+        def wheel(name="aixand-undercurrent-sdk", version=PYTHON_VERSION, typed=True):
             stream = io.BytesIO()
             with zipfile.ZipFile(stream, "w") as archive:
-                archive.writestr("aixand_undercurrent_sdk-0.1.0b0.dist-info/METADATA",
+                archive.writestr(f"aixand_undercurrent_sdk-{PYTHON_VERSION}.dist-info/METADATA",
                                  f"Name: {name}\nVersion: {version}\nRequires-Python: >=3.11\n")
                 if typed:
                     archive.writestr("undercurrent/py.typed", "")
             return stream.getvalue()
-        self.assertEqual(release.python_wheel(wheel(), "0.1.0-beta"),
-                         "aixand_undercurrent_sdk-0.1.0b0-py3-none-any.whl")
+        self.assertEqual(release.python_wheel(wheel(), VERSION),
+                         f"aixand_undercurrent_sdk-{PYTHON_VERSION}-py3-none-any.whl")
         for data in (wheel(name="undercurrent-sdk"), wheel(version="0.2.0"), wheel(typed=False)):
             with self.assertRaises(ValueError):
-                release.python_wheel(data, "0.1.0-beta")
+                release.python_wheel(data, VERSION)
 
     def test_prepare_python_preserves_qualified_bytes_and_checks_commit(self):
-        name = "undercurrent-0.1.0-beta-linux-x86_64-gnu-sdk"
-        filename = "aixand_undercurrent_sdk-0.1.0b0-py3-none-any.whl"
+        name = f"undercurrent-{VERSION}-linux-x86_64-gnu-sdk"
+        filename = f"aixand_undercurrent_sdk-{PYTHON_VERSION}-py3-none-any.whl"
         archive_path = self.root / (name + ".tar.gz")
         def write_archive(commit, wheels):
             with tarfile.open(archive_path, "w:gz") as archive:
                 files = {name + "/release-metadata.json": json.dumps(
-                    {"commit": commit, "version": "0.1.0-beta"}).encode()}
+                    {"commit": commit, "version": VERSION}).encode()}
                 files.update({name + "/artifacts/component/wheelhouse/" + f: b"qualified bytes" for f in wheels})
                 for path, data in files.items():
                     entry = tarfile.TarInfo(path)
                     entry.size = len(data)
                     archive.addfile(entry, io.BytesIO(data))
-        with patch.object(release, "check", return_value={"commit": COMMIT, "version": "0.1.0-beta"}), \
+        with patch.object(release, "check", return_value={"commit": COMMIT, "version": VERSION}), \
              patch.object(release, "python_wheel", return_value=filename):
             write_archive(COMMIT, [filename])
             release.prepare_python(TAG, self.root, self.root / "output")
@@ -106,9 +108,9 @@ class ReleaseTests(unittest.TestCase):
                 release.prepare_python(TAG, self.root, self.root / "bad-output")
 
     def test_versions_and_dependency_closure(self):
-        self.assertEqual(release.validate_versions(TAG, self.root), "0.1.0-beta")
+        self.assertEqual(release.validate_versions(TAG, self.root), VERSION)
         manifest = self.root / "crates/undercurrent-sdk/Cargo.toml"
-        manifest.write_text(manifest.read_text().replace('version = "=0.1.0-beta"', 'version = "=0.2.0"'))
+        manifest.write_text(manifest.read_text().replace(f'version = "={VERSION}"', 'version = "=0.2.0"'))
         with self.assertRaisesRegex(ValueError, "dependency version"):
             release.validate_versions(TAG, self.root)
 
@@ -154,12 +156,12 @@ class ReleaseTests(unittest.TestCase):
             release.check(TAG, root=self.root)
 
     def test_complete_assets_required(self):
-        for name in release.archive_names("0.1.0-beta"):
+        for name in release.archive_names(VERSION):
             (self.root / name).write_bytes(name.encode())
         # Keep only the download directory as input to the collector.
         assets = self.root / "assets"
         assets.mkdir()
-        for name in release.archive_names("0.1.0-beta"):
+        for name in release.archive_names(VERSION):
             (self.root / name).rename(assets / name)
         missing = next(assets.iterdir())
         missing.unlink()
@@ -180,9 +182,9 @@ class ReleaseTests(unittest.TestCase):
         package = self.root / "target/package/tmp-crate"
         package.mkdir(parents=True)
         data = crate()
-        (package / f"{release.CRATES[0]}-0.1.0-beta.crate").write_bytes(data)
+        (package / f"{release.CRATES[0]}-{VERSION}.crate").write_bytes(data)
         existing = {"yanked": False, "checksum": release.hashlib.sha256(data).hexdigest()}
-        checked = {"version": "0.1.0-beta", "commit": COMMIT}
+        checked = {"version": VERSION, "commit": COMMIT}
         with patch.object(release, "ROOT", self.root), \
              patch.object(release, "check", return_value=checked), \
              patch.dict(release.os.environ, {"CARGO_REGISTRY_TOKEN": "test-only"}), \
@@ -198,7 +200,7 @@ class ReleaseTests(unittest.TestCase):
         self.assertNotIn("--dry-run", calls[1].args[0])
 
     def test_conflicting_crate_stops_before_any_new_upload(self):
-        checked = {"version": "0.1.0-beta", "commit": COMMIT}
+        checked = {"version": VERSION, "commit": COMMIT}
         with patch.object(release, "check", return_value=checked), \
              patch.dict(release.os.environ, {"CARGO_REGISTRY_TOKEN": "test-only"}), \
              patch.object(release, "registry_version", return_value={"yanked": True}), \
@@ -225,14 +227,14 @@ class ReleaseTests(unittest.TestCase):
                     shutil.rmtree(dist)
                 for folder in ("handoff/artifacts", "sdk", "bootstrap"):
                     (dist / folder).mkdir(parents=True)
-                manifest = {"version": "0.1.0-beta", "target": target,
+                manifest = {"version": VERSION, "target": target,
                             "sources": {"project": {"commit": COMMIT, "dirty": False}}}
                 for path in (dist / "handoff/artifacts/release-manifest.json", dist / "sdk/release-manifest.json"):
                     path.write_text(json.dumps(manifest))
                 digest = release.sha(dist / "sdk/release-manifest.json")
                 proof = {"verified": True, "installation_tested": True, "target": target, "manifest_sha256": digest}
                 (dist / "sdk-verification.json").write_text(json.dumps(proof))
-                descriptor = {"version": "0.1.0-beta", "target": target, "manifest_sha256": digest,
+                descriptor = {"version": VERSION, "target": target, "manifest_sha256": digest,
                               "verification": {"runtime": True}}
                 lifecycle = {"verified": True, "target": target, "manifest_sha256": digest,
                              "bootstrap_without_system_python": True, "upgrade_assembly_fixture_tested": True}
@@ -264,11 +266,11 @@ class ReleaseTests(unittest.TestCase):
     def test_public_release_is_never_overwritten(self):
         assets = self.root / "assets"
         assets.mkdir()
-        for name in release.archive_names("0.1.0-beta"):
+        for name in release.archive_names(VERSION):
             (assets / name).write_bytes(b"download")
         release.collect(TAG, assets)
         record = {"tag_name": TAG, "draft": False, "target_commitish": COMMIT}
-        checked = {"version": "0.1.0-beta", "commit": COMMIT, "prerelease": True}
+        checked = {"version": VERSION, "commit": COMMIT, "prerelease": True}
         with patch.object(release, "check", return_value=checked), \
              patch.dict(release.os.environ, {"GITHUB_REPOSITORY": "Aixand/undercurrent"}), \
              patch.object(release, "run", return_value=json.dumps([[record]])) as command:

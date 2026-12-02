@@ -273,7 +273,6 @@ def validate_manifest_semantics(manifest):
         package = tomllib.loads(path.read_text())["package"]
         require(package.get("version") == {"workspace": True}, str(path.relative_to(ROOT)), "crate must inherit workspace version")
 
-    require(manifest["version"] == "0.1.0-beta", "$.version", "package/artifact version must be exactly 0.1.0-beta")
     require(
         set(manifest["runtime"]["allowed_placements"]) == {"local_process"},
         "$.runtime.allowed_placements",
@@ -291,7 +290,7 @@ def validate_manifest_semantics(manifest):
         "$.contracts.operations",
         "operation registry must preserve canonical order and membership",
     )
-    require(manifest["state"]["schema"]["current_version"] == "0.1.0-beta", "$.state.schema.current_version", "storage identity must match the release")
+    require(manifest["state"]["schema"]["current_version"] == "0.1.0-beta", "$.state.schema.current_version", "storage identity must match the supported format")
     require(manifest["state"]["schema"]["storage_format"] == 1, "$.state.schema.storage_format", "SQLite storage format must be 1")
     canonical_store = next(
         store for store in manifest["state"]["stores"] if store["id"] == "canonical_state"

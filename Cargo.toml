@@ -9,14 +9,14 @@ exclude = [
 resolver = "2"
 
 [workspace.package]
-version = "0.1.0-beta"
+version = "0.1.0-beta.1"
 edition = "2024"
 rust-version = "1.95"
 license = "Apache-2.0"
 repository = "https://github.com/Aixand/undercurrent"
 
 [workspace.dependencies]
-undercurrent-foundation = { package = "aixand-undercurrent-foundation", path = "crates/undercurrent-foundation", version = "=0.1.0-beta" }
+undercurrent-foundation = { package = "aixand-undercurrent-foundation", path = "crates/undercurrent-foundation", version = "=0.1.0-beta.1" }
 async-channel = "2.5.0"
 clap = { version = "4.5.54", features = ["derive"] }
 clap_complete = "4.5.65"

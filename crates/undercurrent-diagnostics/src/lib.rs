@@ -463,7 +463,7 @@ mod tests {
             install_process(Recorder::new(
                 Some(Path::new(&home)),
                 Component::Daemon,
-                "0.1.0-beta",
+                env!("CARGO_PKG_VERSION"),
                 None,
             ));
             panic!("PRIVATE_PANIC_PAYLOAD");
@@ -494,7 +494,12 @@ mod tests {
     #[test]
     fn records_retain_typed_causes_without_source_payloads() {
         let home = tempfile::tempdir().unwrap();
-        let recorder = Recorder::new(Some(home.path()), Component::Cli, "0.1.0-beta", None);
+        let recorder = Recorder::new(
+            Some(home.path()),
+            Component::Cli,
+            env!("CARGO_PKG_VERSION"),
+            None,
+        );
         let error = io::Error::other("SECRET /private/path");
         let record = recorder.record("configuration", "invalid_argument", Some(&error));
         recorder.save(&record).unwrap();
@@ -526,7 +531,12 @@ mod tests {
     #[test]
     fn retention_is_bounded_and_existing_files_are_not_replaced() {
         let home = tempfile::tempdir().unwrap();
-        let recorder = Recorder::new(Some(home.path()), Component::Daemon, "0.1.0-beta", None);
+        let recorder = Recorder::new(
+            Some(home.path()),
+            Component::Daemon,
+            env!("CARGO_PKG_VERSION"),
+            None,
+        );
         for _ in 0..RETAINED_RECORDS + 3 {
             recorder
                 .save(&recorder.record("startup", "configuration", None))
@@ -547,7 +557,12 @@ mod tests {
     #[test]
     fn malformed_categories_and_oversized_files_are_rejected() {
         let home = tempfile::tempdir().unwrap();
-        let recorder = Recorder::new(Some(home.path()), Component::Cli, "0.1.0-beta", None);
+        let recorder = Recorder::new(
+            Some(home.path()),
+            Component::Cli,
+            env!("CARGO_PKG_VERSION"),
+            None,
+        );
         assert!(
             recorder
                 .save(&recorder.record("/private/path", "error", None))

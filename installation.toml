@@ -3,7 +3,7 @@ profile = "workspace"
 
 [workspace]
 name = "undercurrent"
-version = "0.1.0-beta"
+version = "0.1.0-beta.1"
 release-tag = "v{version}"
 default-product = "undercurrent"
 targets = ["linux-x86_64-gnu", "macos-x86_64", "macos-arm64", "windows-x86_64-msvc"]
@@ -45,7 +45,7 @@ build = [["{python}", "-B", "{root}/scripts/product_payload.py", "--output", "{o
 
 [products.undercurrent]
 adapter = "native"
-version = "0.1.0-beta"
+version = "0.1.0-beta.1"
 components = ["native", "sdk", "resources"]
 python = "3.12.14"
 runtimes = ["python"]
