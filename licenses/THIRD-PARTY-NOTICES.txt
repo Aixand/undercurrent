@@ -2158,7 +2158,7 @@ quote 1.0.47: LICENSE-MIT
 ref-cast 1.0.27: LICENSE-MIT
 ref-cast-impl 1.0.27: LICENSE-MIT
 rustix 0.38.44: LICENSE-MIT
-rustix 1.1.4: LICENSE-MIT
+rustix 1.1.6: LICENSE-MIT
 rustversion 1.0.23: LICENSE-MIT
 serde 1.0.229: LICENSE-MIT
 serde-saphyr 0.0.28: LICENSE-MIT
@@ -2721,7 +2721,7 @@ MIT OR Apache-2.0
 ==============================================================================
 Notice 377c2e7c53250cc5905c0b0532d35973392af16ffb9596a41d99d202cf3617c9
 rustix 0.38.44: COPYRIGHT
-rustix 1.1.4: COPYRIGHT
+rustix 1.1.6: COPYRIGHT
 
 Short version for non-lawyers:
 
@@ -6115,7 +6115,7 @@ regex-syntax 0.8.11: LICENSE-APACHE
 ring 0.17.14: extracted notice from src/polyfill/once_cell/LICENSE-APACHE
 ring 0.17.14: src/polyfill/once_cell/LICENSE-APACHE
 rustix 0.38.44: LICENSE-APACHE
-rustix 1.1.4: LICENSE-APACHE
+rustix 1.1.6: LICENSE-APACHE
 rustls 0.23.46: LICENSE-APACHE
 scopeguard 1.2.0: LICENSE-APACHE
 signal-hook 0.3.18: LICENSE-APACHE
@@ -6340,7 +6340,7 @@ Notice a6c48161a09acc75a0e25503bab66a731eb5fba5392ed4bb4743e4ba5085327a
 linux-raw-sys 0.12.1: LICENSE-Apache-2.0_WITH_LLVM-exception
 linux-raw-sys 0.4.15: LICENSE-Apache-2.0_WITH_LLVM-exception
 rustix 0.38.44: LICENSE-Apache-2.0_WITH_LLVM-exception
-rustix 1.1.4: LICENSE-Apache-2.0_WITH_LLVM-exception
+rustix 1.1.6: LICENSE-Apache-2.0_WITH_LLVM-exception
 
 
                                  Apache License

@@ -30,7 +30,7 @@ nix = { version = "0.31.3", default-features = false, features = ["process", "si
 portable-pty = { version = "=0.9.0", path = "vendor/portable-pty" }
 proptest = "1.11.0"
 regex = "1.12.2"
-rustix = { version = "1.1.4", features = ["fs", "process"] }
+rustix = { version = "1.1.6", features = ["fs", "process"] }
 schemars = "1.2.1"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json_canonicalizer = "0.3.2"

@@ -1,8 +1,8 @@
 {
   "generator": "cargo-about 0.9.2 plus verified original source notices",
   "input_hashes": {
-    "Cargo.lock": "c17e9e31e12091368ebd0fef62629dfbdb4906c729cfe4838e3855936588503e",
-    "Cargo.toml": "427a53f2c3efc8943ee68174dbfbc328c0a8a47b790e1645057c554f0aaefaf1",
+    "Cargo.lock": "6ee21b0ae733f0cf6a9fc81df14f209dc526f84107aa916de4fa15126a253179",
+    "Cargo.toml": "f9456b56bb26226517180389d220927f8a7b721990645077b8d49d49c1c77d0f",
     "LICENSE": "c94788b242f3ee3ee9141c1fd61120b60d42d22dc511d687e5a6975ed9f0a45c",
     "crates/undercurrent-application/Cargo.toml": "f18829e5b093e1c9177332d2658fb5106b101125eb3fd6498e8a127af69f062b",
     "crates/undercurrent-application/LICENSE": "c94788b242f3ee3ee9141c1fd61120b60d42d22dc511d687e5a6975ed9f0a45c",
@@ -153,7 +153,7 @@
   },
   "output_hashes": {
     "RUST-STDLIB.html": "90567e2718bf7fd65a71a3a43c5596488e80e5f51ed02bfea6fec54458b5f3d1",
-    "THIRD-PARTY-NOTICES.txt": "bd32094a63a8caa6e61f4fa83389bb59fb15aa431e91e3968e1f21ad762a04c6"
+    "THIRD-PARTY-NOTICES.txt": "25a8c82595c833bb14676def9abbfc716b369850e3ba3d389dc3af9c5091d632"
   },
   "packages": [
     {
@@ -4155,7 +4155,7 @@
       "version": "0.38.44"
     },
     {
-      "archive_sha256": "b6fe4565b9518b83ef4f91bb47ce29620ca828bd32cb7e408f0062e9930ba190",
+      "archive_sha256": "e5e76742e5294153d4dde1207dbec5bdd81eef6fabdc0d2118babadabfd858aa",
       "declared_license": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
       "name": "rustix",
       "notice_ids": [
@@ -4191,7 +4191,7 @@
           "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
         }
       ],
-      "version": "1.1.4"
+      "version": "1.1.6"
     },
     {
       "archive_sha256": "48e13bd8c0e9365c43cfa5c9e8f9ad49d3c8444926c9aac819e0e4dc503c8fdf",
