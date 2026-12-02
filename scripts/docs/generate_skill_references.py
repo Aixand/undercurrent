@@ -74,7 +74,7 @@ def main() -> int:
 
     if stale:
         for path in stale:
-            print(f"Missing or stale generated reference: {path}")
+            print(f"Missing or stale generated reference: {path.as_posix()}")
         print("Run python3 scripts/docs/generate_skill_references.py to regenerate.")
         return 1
     return 0
