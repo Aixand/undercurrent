@@ -1,72 +1,94 @@
-name: Release
+name: Publish qualified Undercurrent beta.1
 
 on:
-  push:
-    tags: ['v*']
   workflow_dispatch:
 
 permissions:
   contents: read
 
-# Crates.io publication is incremental. Finish a release instead of cancelling it.
 concurrency:
   group: undercurrent-release
   cancel-in-progress: false
 
+env:
+  RELEASE_TAG: v0.1.0-beta.1
+  QUALIFIED_SOURCE: 61f8fbeb81160b410cdcf2f199093aa7de7d97a6
+
 jobs:
-  validate:
-    if: github.event_name == 'push'
-    name: Validate release tag
+  qualification:
+    if: github.repository == 'Aixand/undercurrent' && github.ref == 'refs/heads/release/qualified-rustix-v0.1.0-beta.1'
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 48
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Verify producer artifacts and required release checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          required='[46814467180,46814483919,46814484019,46814483933,46814483957,46814484014,46814483844,46814491928]'
+          for attempt in {1..90}; do
+            runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$QUALIFIED_SOURCE&per_page=50")
+            checks=$(jq -r --argjson ids "$required" --arg source "$QUALIFIED_SOURCE" '
+              .workflow_runs | map(select(.head_sha == $source and (.id as $id | $ids | index($id) != null))) |
+              .[] | [.id, .status, (.conclusion // "pending"), .name] | @tsv
+            ' <<< "$runs")
+            printf '%s\n' "$checks"
+            complete=$(awk '$2 == "completed" { count++ } END { print count + 0 }' <<< "$checks")
+            passed=$(awk '$3 == "success" { count++ } END { print count + 0 }' <<< "$checks")
+            test "$complete" -eq "$passed"
+            if [[ "$passed" -eq 8 ]]; then
+              exit 0
+            fi
+            sleep 30
+          done
+          exit 1
+
+  crates:
+    if: github.repository == 'Aixand/undercurrent' && github.ref == 'refs/heads/release/qualified-rustix-v0.1.0-beta.1'
+    name: Verify crates (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, macos-15-intel, macos-15, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3 # v6.0.0
         with:
+          ref: ${{ env.QUALIFIED_SOURCE }}
           fetch-depth: 0
           persist-credentials: false
-      - name: Validate version, source commit, and publication graph
-        env:
-          RELEASE_TAG: ${{ github.ref_name }}
-        run: python3 scripts/release/automation.py check
-
-  documentation:
-    needs: validate
-    uses: ./.github/workflows/docs.yml
-  repository-policy:
-    needs: validate
-    uses: ./.github/workflows/repository-files.yml
-  secrets:
-    needs: validate
-    uses: ./.github/workflows/secret-scan.yml
-  advisories:
-    needs: validate
-    uses: ./.github/workflows/dependency-advisories.yml
-  licenses:
-    needs: validate
-    uses: ./.github/workflows/licenses.yml
-  product:
-    needs: validate
-    uses: ./.github/workflows/product-installer.yml
-  python:
-    needs: validate
-    uses: ./.github/workflows/python-sdk.yml
-  native:
-    needs: validate
-    uses: ./.github/workflows/platform-contracts.yml
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - run: rustup toolchain install 1.95.0 --profile minimal
+      - name: Dry-run publication from the qualified source
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! git show-ref -q --verify "refs/tags/$RELEASE_TAG"; then
+            git tag "$RELEASE_TAG" "$QUALIFIED_SOURCE"
+          fi
+          python scripts/release/automation.py crates-check
 
   publish:
     name: Publish qualified release
-    needs: [documentation, repository-policy, secrets, advisories, licenses, product, native, python]
-    if: github.repository == 'Aixand/undercurrent'
+    needs: [qualification, crates]
+    if: github.repository == 'Aixand/undercurrent' && github.ref == 'refs/heads/release/qualified-rustix-v0.1.0-beta.1'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     environment: release
     permissions:
+      actions: read
       contents: write
       id-token: write
     steps:
       - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3 # v6.0.0
         with:
+          ref: ${{ env.QUALIFIED_SOURCE }}
           fetch-depth: 0
           persist-credentials: false
       - uses: astral-sh/setup-uv@eb1897b8dc4b5d5bfe39a428a8f2304605e0983c # v7.0.0
@@ -75,6 +97,8 @@ jobs:
       - run: rustup toolchain install 1.95.0 --profile minimal
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
+          github-token: ${{ github.token }}
+          run-id: '46814467180'
           pattern: release-assets-*
           path: dist/assets
           merge-multiple: true
@@ -82,62 +106,113 @@ jobs:
         env:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
         run: python3 -c 'import os; assert os.environ.get("CARGO_REGISTRY_TOKEN"), "Configure the CARGO_REGISTRY_TOKEN Actions secret"'
-      - name: Validate complete downloads and generate checksums
+      - name: Verify the qualified archive bytes
+        working-directory: dist/assets
+        run: |
+          sha256sum --check <<'SUMS'
+          a866deaea4977f0d328a73efd8c129698b4a9fbd7f8cf2e7cfda506c3aae013d  undercurrent-0.1.0-beta.1-linux-x86_64-gnu-sdk.tar.gz
+          5f2abc6cb9352d0fc1c6c69393debab266ba5f0255dd3bbc5eb54fc6c0ec010b  undercurrent-0.1.0-beta.1-linux-x86_64-gnu.tar.gz
+          fbee6ec6a03eb7156478c6d87d5048729c1716545e546d295cb72036f3ca0a79  undercurrent-0.1.0-beta.1-macos-arm64-sdk.tar.gz
+          e9f06076b1fb40b868b5f2a2fee16b49d02280d16de6ff38cd55e6d4048b9d48  undercurrent-0.1.0-beta.1-macos-arm64.tar.gz
+          5e873d3ed17f54dfcbea406649f27f1158d7d050b6b9e9eb28583c99d5e1ff97  undercurrent-0.1.0-beta.1-macos-x86_64-sdk.tar.gz
+          6a392fe95bcdae58e14061b0a3846f5ec0c93b2e62204d3af4e1a8fb667f8d82  undercurrent-0.1.0-beta.1-macos-x86_64.tar.gz
+          6c9195766f75026ad58888726533b8ea6aac2d7514d4fa45ca5b3f9898be5c59  undercurrent-0.1.0-beta.1-windows-x86_64-msvc-sdk.zip
+          5a3e8e362af3fe40c59263939ddc9a9c5b18159a100fe48a5b81b075612d2e00  undercurrent-0.1.0-beta.1-windows-x86_64-msvc.zip
+          SUMS
+          python3 ../../scripts/release/automation.py collect
+      - name: Create or verify the release tag
         env:
-          RELEASE_TAG: ${{ github.ref_name }}
-        run: python3 scripts/release/automation.py collect
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if ! git ls-remote --exit-code origin "refs/tags/$RELEASE_TAG"; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
+              -f ref="refs/tags/$RELEASE_TAG" -f sha="$QUALIFIED_SOURCE" >/dev/null
+          fi
+          git fetch origin "refs/tags/$RELEASE_TAG:refs/tags/$RELEASE_TAG"
+          python3 scripts/release/automation.py check
       - name: Select the qualified Python SDK wheel
-        env:
-          RELEASE_TAG: ${{ github.ref_name }}
         run: python3 scripts/release/automation.py prepare-python
       - name: Prepare draft GitHub Release and upload downloads
         env:
-          RELEASE_TAG: ${{ github.ref_name }}
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/release/automation.py draft
       - name: Publish the SDK dependency graph to crates.io
         env:
-          RELEASE_TAG: ${{ github.ref_name }}
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
         run: python3 scripts/release/automation.py publish-crates
       - name: Publish Python SDK to PyPI
-        run: uv publish --trusted-publishing always dist/pypi/*.whl
-      - name: Publish GitHub Release after crates.io and PyPI succeed
-        env:
-          RELEASE_TAG: ${{ github.ref_name }}
-          GH_TOKEN: ${{ github.token }}
-        run: python3 scripts/release/automation.py publish-release
-
-  python-only-checks:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'Aixand/undercurrent'
-    uses: ./.github/workflows/python-sdk.yml
-
-  publish-python-only:
-    name: Publish only the Python SDK
-    needs: python-only-checks
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    environment: release
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3 # v6.0.0
-        with:
-          persist-credentials: false
-      - uses: astral-sh/setup-uv@eb1897b8dc4b5d5bfe39a428a8f2304605e0983c # v7.0.0
-        with:
-          version: '0.12.7'
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          name: python-sdk-wheel
-          path: dist/pypi
-      - name: Verify publication inputs
         run: |
-          tag="v$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["workspace"]["package"]["version"])')"
-          python3 scripts/release/automation.py python-check --tag "$tag"
-          python3 scripts/release/third_party_licenses.py check
-          python3 scripts/checks/check-repository-files.py
-          python3 scripts/checks/check-docs.py --root .
-      - name: Publish Python SDK to PyPI
-        run: uv publish --trusted-publishing always dist/pypi/*.whl
+          python3 - <<'PYTHON'
+          from hashlib import sha256
+          import json
+          from pathlib import Path
+          import subprocess
+          from urllib.error import HTTPError
+          from urllib.request import urlopen
+
+          wheel, = Path("dist/pypi").glob("*.whl")
+          endpoint = "https://pypi.org/pypi/aixand-undercurrent-sdk/0.1.0b1/json"
+          try:
+              with urlopen(endpoint, timeout=30) as response:
+                  published = json.load(response)["urls"]
+          except HTTPError as error:
+              if error.code != 404:
+                  raise
+              subprocess.run(["uv", "publish", "--trusted-publishing", "always", str(wheel)], check=True)
+          else:
+              matches = [asset for asset in published if asset["filename"] == wheel.name]
+              if len(matches) != 1 or matches[0]["digests"]["sha256"] != sha256(wheel.read_bytes()).hexdigest():
+                  raise ValueError("Existing PyPI wheel differs from the qualified SDK")
+              print("The qualified wheel is already on PyPI")
+          PYTHON
+      - name: Publish the verified GitHub prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          proof="$RUNNER_TEMP/undercurrent-compatibility"
+          downloaded="$RUNNER_TEMP/undercurrent-draft"
+          mkdir "$proof" "$downloaded"
+          cat > "$proof/suite-compatibility.json" <<'COMPATIBILITY'
+          {
+            "schema": 1,
+            "product": "undercurrent",
+            "version": "0.1.0-beta.1",
+            "suite": {
+              "minVersion": "0.1.0-alpha.7",
+              "maxVersionExclusive": "0.1.0-alpha.7.0"
+            },
+            "targets": {
+              "linux-x86_64-gnu": {
+                "release": "f5a361f9bc3fa01e8f312ac7d6244f219ac18e35d32d6bed055030ba94dae775",
+                "archiveSha256": "5f2abc6cb9352d0fc1c6c69393debab266ba5f0255dd3bbc5eb54fc6c0ec010b",
+                "manifestSha256": "d9c70972ca2380655015804815c316e60dccad1d1d9d47480cfcd70af6fede0f",
+                "requires": {}
+              },
+              "macos-arm64": {
+                "release": "5a9dd9686e495c9abaeff60fca843b9a3f55058e387ca3fe39b70780a9a9147b",
+                "archiveSha256": "e9f06076b1fb40b868b5f2a2fee16b49d02280d16de6ff38cd55e6d4048b9d48",
+                "manifestSha256": "891d0b5dd02af548fea12ccf7d755cf5b8537373f010be073ec25369907ed055",
+                "requires": {}
+              },
+              "windows-x86_64-msvc": {
+                "release": "9c9dcf1aefd47bc317ad9099d9f71ebbbefe8e9dfb07d904faa165177b1dc624",
+                "archiveSha256": "5a3e8e362af3fe40c59263939ddc9a9c5b18159a100fe48a5b81b075612d2e00",
+                "manifestSha256": "415d13dabee34d59e204e9e4846dd63c17bf6af839801b9188f667f96728394e",
+                "requires": {}
+              }
+            }
+          }
+          COMPATIBILITY
+          echo 'ff778efbf6d3c184abc60c2476dbb0d6cefbd20b56adc775782bc0510ec8352a  '"$proof/suite-compatibility.json" | sha256sum --check
+          gh release upload "$RELEASE_TAG" "$proof/suite-compatibility.json" --clobber
+          gh release download "$RELEASE_TAG" --dir "$downloaded"
+          (
+            cd "$downloaded"
+            sha256sum --check "$GITHUB_WORKSPACE/dist/assets/SHA256SUMS"
+            cmp SHA256SUMS "$GITHUB_WORKSPACE/dist/assets/SHA256SUMS"
+            cmp suite-compatibility.json "$proof/suite-compatibility.json"
+            test "$(find . -maxdepth 1 -type f | wc -l)" -eq 10
+          )
+          gh release edit "$RELEASE_TAG" --draft=false --prerelease --latest=false
