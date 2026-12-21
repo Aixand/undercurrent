@@ -205,6 +205,15 @@ that all per-session maxima fit concurrently within a global limit.
 | **Bulk requests**<br>Parallel finite requests fit writer and pending-request bounds | `client.bulk_parallel_requests <= client.writer_queue_messages` and `<= transport.max_pending_requests` |
 | **Mailboxes**<br>A logical mailbox's byte bound fits its stream queue | `client.stream_mailbox_bytes <= transport.stream_queue_bytes` |
 
+The [dispatcher](../../crates/undercurrent-daemon/src/dispatch.rs) reserves
+capacity within these limits for keyed start, stop, restart and daemon shutdown.
+For two or more records, it reserves one sixteenth of
+`requests.idempotency_records`, rounded up. The byte reserve is the smaller
+of one maximum request plus response and the bytes left after fitting one
+such pair. A one-record store has no reserve. Existing keys still resolve
+at either limit. See [diagnose idempotency capacity](../guides/daemon/diagnostics.md#diagnose-idempotency-capacity)
+for the active values.
+
 ### Payload envelopes
 
 The shared validator reserves **1,838 bytes** for the UCMP 0.1.0-beta client envelope:

@@ -121,7 +121,7 @@ live run. An error reaching status sends you to
 
 **`detection`** — Detection queues/caches and bounded per-session committed axis state plus selected, ignored, or unavailable evidence. The repository scan is bounded; absence from this page is not absence from the installation.
 
-**`persistence`** — SQLite session/outbox pressure, event retention/eviction, telemetry retention/drop counts, and bounded metric aggregates. Queue emptiness does not prove every external effect is settled.
+**`persistence`** — SQLite session/outbox pressure, [mutation response retention](#diagnose-idempotency-capacity), event retention/eviction, telemetry retention/drop counts, and bounded metric aggregates. Queue emptiness does not prove every external effect is settled.
 
 **`reconciliation`** — Retained **startup** recovery summary. It is not a fresh inventory of unresolved attempts and does not list their IDs. Use exact operation evidence and [repair](../../../crates/undercurrent-daemon/docs/internals/requests/effects-and-recovery.md#inspect-and-repair-unresolved-attempts) when investigating a mutation.
 
@@ -153,6 +153,32 @@ flowchart TD
 Follow [stream recovery](../../../crates/undercurrent-daemon/docs/internals/output-and-streams.md) for gaps and
 [background work](../../../crates/undercurrent-daemon/docs/internals/lifecycle/background-work.md) for panic and retry behavior. Closing a
 subscription is distinct from cancelling its session or runtime attempt.
+
+## Diagnose idempotency capacity
+
+If a command reports `idempotency record capacity is exhausted` or
+`idempotency retained byte capacity is exhausted`, run `uc debug persistence`
+from any directory. Find the `idempotency` row for the running daemon.
+The cache is in memory and shared across sessions.
+
+| Fields | How to interpret them |
+| --- | --- |
+| `items`, `pending`, `completed` | Total records, requests awaiting settlement, and retained results. Only completed records expire. The default retention is five minutes after completion. |
+| `bytes`, `byte_limit` | Current and maximum accounted bytes. Each pending request reserves space for a maximum-size response. |
+| `limit`, `reserved_records`, `reserved_bytes` | The record maximum and the capacity kept available for session start, stop, restart and daemon shutdown. Subtract each reserve from its corresponding maximum to get the ordinary admission ceiling. |
+| `capacity_rejections` | Cumulative record and byte admission failures since daemon startup. Compare two readings to detect new failures. |
+
+With the defaults, ordinary requests can fill 960 of 1,024 records.
+Lifecycle commands share the full limits and can also exhaust them.
+Live typing, terminal replies and resizes in `uc attach` and `uc group attach`
+do not consume records. Separate `uc send` commands still do.
+
+If completed records dominate, slow new keyed requests and check again after
+retention expires. If pending records persist, inspect `uc debug supervisors`
+and [reconcile uncertain effects](../../reference/cli-output.md#reconcile-a-failed-mutation-before-repeating-it)
+before repeating a command. Restarting the daemon discards the replay cache.
+See [request capacity settings](../../reference/configuration-fields.md#client-and-request-capacities)
+for sustained demand.
 
 ## Capture and inspect a bundle
 

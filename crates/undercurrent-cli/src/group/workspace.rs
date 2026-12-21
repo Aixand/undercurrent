@@ -5,7 +5,7 @@
 use super::{
     GroupAction, GroupArguments, error, io_error,
     renderer::{Renderer, fit},
-    service::{Service, mutation},
+    service::Service,
     store::{Group, Pending},
 };
 use crate::detach::ShortcutAction;
@@ -342,10 +342,12 @@ where
         Ok(())
     }
 
+    // Like attach, live geometry and input are never replayed. Keep the
+    // group's keyed lifecycle requests separate from this interactive traffic.
     fn resize_session(&self, id: &str) -> Result<(), CliError> {
         let result = self.service.client.request(
             ProductRequest::ResizeTerminal(ResizeTerminalRequest {
-                mutation: mutation(ProductOperation::ResizeTerminal),
+                mutation: MutationContext::current(ProductOperation::ResizeTerminal),
                 session_id: id.to_owned(),
                 size: self.size,
             }),
@@ -401,7 +403,7 @@ where
         };
         let result = self.service.client.request(
             ProductRequest::SendTerminalInput(SendTerminalInputRequest {
-                mutation: mutation(ProductOperation::SendTerminalInput),
+                mutation: MutationContext::current(ProductOperation::SendTerminalInput),
                 session_id: active.id.clone(),
                 items,
                 expected_revision: None,

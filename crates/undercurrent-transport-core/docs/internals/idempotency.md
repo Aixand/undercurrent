@@ -46,7 +46,13 @@ cannot protect a caller that produces an oversized result.
 | Expiry sweep | `expire_before(now)` removes completed entries whose deadline is at or before `now`, using the expiration index. Pending entries have no deadline. |
 | `abandon` | Removes pending state only; caller must first establish that abandoning the ambiguity is safe. Completed state returns `AlreadyCompleted`. |
 | Client retirement | `remove_client` explicitly removes all that client's pending and completed entries and expiration entries. It is not connection teardown. |
-| `pressure` | Payload-free counts and bytes, scanned under the store mutex; bounded by configured record count. |
+| `pressure` | Payload-free counts, bytes and cumulative capacity rejections. The expiration index counts completed results under the store mutex. |
+
+`reserve_with_headroom` applies lower ceilings to new reservations in the
+same store. It checks the scope first, then checks both limits and inserts
+the pending record under one lock. Requests that use the full limits can
+consume the remaining capacity. The [daemon policy](../../../../docs/reference/configuration-fields.md#client-and-request-capacities)
+selects the reserve by operation.
 
 `reserve` does not itself check the clock or sweep expired records. The daemon
 calls `expire_before(Instant::now())` on its normal cache-reservation path.
@@ -84,7 +90,11 @@ for permission to repeat a mutation.
 ## Daemon cache selection and lost responses
 
 The [daemon dispatcher](../../../undercurrent-daemon/src/dispatch.rs) applies this
-store only where a mutation supplies an idempotency key. It caches a canonical
+store only where a mutation supplies an idempotency key.
+[Interactive attachments](../../../undercurrent-cli/src/attach.rs) and
+[group workspaces](../../../undercurrent-cli/src/group/workspace.rs) send live
+input and geometry once without a key. The SDK never replays those finite
+requests after a disconnect. For keyed requests, the daemon caches a canonical
 encoded result before connection-specific capability projection; a retry may
 therefore receive a different compatible wire shape while referring to the same
 stored result. The store understands neither projection nor success/error:

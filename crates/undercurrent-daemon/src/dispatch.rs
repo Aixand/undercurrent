@@ -20,8 +20,9 @@ use undercurrent_protocol::{
 use undercurrent_transport_core::AuthenticatedActionDispatcher;
 use undercurrent_transport_core::{
     BoundedRequestIdempotencyStore, RequestIdempotencyCompletion, RequestIdempotencyError,
-    RequestIdempotencyReservation, RequestIdempotencyScope, ServerAction, ServerAdmissionRejection,
-    ServerAdmissionResponseKind, ServerConnectionSession, ServerDispatchError,
+    RequestIdempotencyLimits, RequestIdempotencyPressure, RequestIdempotencyReservation,
+    RequestIdempotencyScope, ServerAction, ServerAdmissionRejection, ServerAdmissionResponseKind,
+    ServerConnectionSession, ServerDispatchError,
 };
 use undercurrent_wire::{
     ClientId, ConnectionId, IdempotencyKey, RequestId, ServerEpoch, StreamId, StreamSequence,
@@ -360,6 +361,11 @@ impl BoundedProductDispatcher {
             rejected_actions: self.shared.rejected_actions.load(Ordering::Acquire),
             closed: self.shared.closed.load(Ordering::Acquire),
         }
+    }
+
+    pub(crate) fn idempotency_pressure(&self) -> (RequestIdempotencyPressure, LifecycleReserve) {
+        let store = &self.shared.idempotency;
+        (store.pressure(), LifecycleReserve::new(store.limits()))
     }
 
     pub(crate) fn cancel_for_reset(&self, client: &ClientId, request: &RequestId) {
@@ -1592,6 +1598,39 @@ fn execute_stream(shared: &DispatcherShared, job: ProductStreamJobContext) {
     });
 }
 
+/// Headroom within the existing store, shared by all lifecycle requests.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct LifecycleReserve {
+    pub(crate) records: usize,
+    pub(crate) bytes: u64,
+}
+
+impl LifecycleReserve {
+    fn new(limits: RequestIdempotencyLimits) -> Self {
+        // Leave at least one full reservation usable by ordinary clients even
+        // for a minimally sized store. Pending entries need max response space.
+        if limits.maximum_records() == 1 {
+            return Self::default();
+        }
+        let pair =
+            u64::from(limits.maximum_request_bytes()) + u64::from(limits.maximum_response_bytes());
+        Self {
+            records: limits.maximum_records().div_ceil(16),
+            bytes: pair.min(limits.maximum_total_bytes().saturating_sub(pair)),
+        }
+    }
+
+    fn for_request(limits: RequestIdempotencyLimits, operation: ProductOperation) -> Self {
+        match operation {
+            ProductOperation::StartSession
+            | ProductOperation::StopSession
+            | ProductOperation::RestartSession
+            | ProductOperation::ShutdownDaemon => Self::default(),
+            _ => Self::new(limits),
+        }
+    }
+}
+
 enum IdempotencyDecision {
     Execute(Option<RequestIdempotencyScope>),
     Replay(Arc<[u8]>),
@@ -1628,10 +1667,13 @@ fn reserve_idempotency(
         }
     };
     let scope = RequestIdempotencyScope::new(job.connection.client_id().clone(), key);
-    match shared
-        .idempotency
-        .reserve(scope.clone(), job.payload.clone())
-    {
+    let reserve = LifecycleReserve::for_request(shared.idempotency.limits(), operation);
+    match shared.idempotency.reserve_with_headroom(
+        scope.clone(),
+        job.payload.clone(),
+        reserve.records,
+        reserve.bytes,
+    ) {
         Ok(RequestIdempotencyReservation::Reserved) => IdempotencyDecision::Execute(Some(scope)),
         Ok(RequestIdempotencyReservation::Completed { response }) => {
             IdempotencyDecision::Replay(response)
@@ -2072,6 +2114,37 @@ fn action_trace_context(action: &ServerAction) -> Option<TraceContext> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn lifecycle_headroom_leaves_room_for_one_ordinary_request_in_small_stores() {
+        for (records, bytes, held_records, held_bytes) in [
+            (1, 128, 0, 0),
+            (2, 32, 1, 0),
+            (8, 40, 1, 8),
+            (32, 64, 2, 32),
+            (1024, 256, 64, 32),
+        ] {
+            let limits = RequestIdempotencyLimits::new(records, bytes, 16, 16).unwrap();
+            assert_eq!(
+                LifecycleReserve::for_request(limits, ProductOperation::SendTerminalInput),
+                LifecycleReserve {
+                    records: held_records,
+                    bytes: held_bytes
+                }
+            );
+            for operation in [
+                ProductOperation::StartSession,
+                ProductOperation::StopSession,
+                ProductOperation::RestartSession,
+                ProductOperation::ShutdownDaemon,
+            ] {
+                assert_eq!(
+                    LifecycleReserve::for_request(limits, operation),
+                    LifecycleReserve::default()
+                );
+            }
+        }
+    }
 
     #[test]
     fn trace_context_revalidates_session_ids_and_preserves_result_categories() {

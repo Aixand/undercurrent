@@ -435,6 +435,7 @@ impl DaemonRuntimeDiagnostics {
     /// Reports retained persistence, event, and telemetry pressure.
     pub(super) fn persistence_rows(
         &self,
+        dispatcher: Option<&BoundedProductDispatcher>,
         persistence: SqliteRepositoryPressure,
         row_limit: usize,
     ) -> Vec<DaemonDiagnosticRow> {
@@ -477,6 +478,30 @@ impl DaemonRuntimeDiagnostics {
                 ],
             ),
         ];
+        if let Some(dispatcher) = dispatcher {
+            let (pressure, reserve) = dispatcher.idempotency_pressure();
+            rows.push(row(
+                DaemonDiagnosticSection::Persistence,
+                "idempotency",
+                [
+                    count(
+                        DaemonDiagnosticField::Items,
+                        pressure.pending_records + pressure.completed_records,
+                    ),
+                    count(DaemonDiagnosticField::Pending, pressure.pending_records),
+                    count(DaemonDiagnosticField::Completed, pressure.completed_records),
+                    count(DaemonDiagnosticField::Limit, pressure.record_limit),
+                    number(DaemonDiagnosticField::Bytes, pressure.retained_bytes),
+                    number(DaemonDiagnosticField::ByteLimit, pressure.byte_limit),
+                    count(DaemonDiagnosticField::ReservedRecords, reserve.records),
+                    number(DaemonDiagnosticField::ReservedBytes, reserve.bytes),
+                    number(
+                        DaemonDiagnosticField::CapacityRejections,
+                        pressure.capacity_rejections,
+                    ),
+                ],
+            ));
+        }
         rows.truncate(row_limit);
         for aggregate in self
             .core

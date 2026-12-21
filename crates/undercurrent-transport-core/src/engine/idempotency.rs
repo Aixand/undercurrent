@@ -301,6 +301,8 @@ pub struct RequestIdempotencyPressure {
     pub record_limit: usize,
     /// Inclusive configured byte maximum.
     pub byte_limit: u64,
+    /// New reservations denied by record or byte limits since store creation.
+    pub capacity_rejections: u64,
 }
 
 /// Bounded logical-client-scoped mutating-request result store.
@@ -316,6 +318,11 @@ impl BoundedRequestIdempotencyStore {
             limits,
             state: Mutex::new(RequestIdempotencyState::new()),
         }
+    }
+
+    /// Returns the fixed bounds used for admission.
+    pub const fn limits(&self) -> RequestIdempotencyLimits {
+        self.limits
     }
 
     /// Reserves first execution or returns retained exact retry state.
@@ -337,6 +344,26 @@ impl BoundedRequestIdempotencyStore {
         scope: RequestIdempotencyScope,
         request: Arc<[u8]>,
     ) -> Result<RequestIdempotencyReservation, RequestIdempotencyError> {
+        self.reserve_with_headroom(scope, request, 0, 0)
+    }
+
+    /// Reserves under reduced ceilings while sharing the same replay namespace.
+    ///
+    /// The caller chooses how much capacity to leave for other requests. Existing
+    /// scopes resolve before either check. Both checks and insertion hold one
+    /// lock, so concurrent callers cannot race past the reduced ceilings.
+    ///
+    /// # Errors
+    ///
+    /// Returns the same failures as [`Self::reserve`], with the applicable
+    /// reduced capacity on admission failure.
+    pub fn reserve_with_headroom(
+        &self,
+        scope: RequestIdempotencyScope,
+        request: Arc<[u8]>,
+        reserved_records: usize,
+        reserved_bytes: u64,
+    ) -> Result<RequestIdempotencyReservation, RequestIdempotencyError> {
         self.validate_request(&request)?;
         let mut state = self.lock_state();
         // Resolve retained scopes before checking free capacity: an exact retry
@@ -355,18 +382,25 @@ impl BoundedRequestIdempotencyStore {
                 }
             });
         }
-        if state.records.len() >= self.limits.maximum_records {
+        let record_limit = self.limits.maximum_records.saturating_sub(reserved_records);
+        if state.records.len() >= record_limit {
+            state.capacity_rejections = state.capacity_rejections.saturating_add(1);
             return Err(RequestIdempotencyError::RecordCapacityExceeded {
-                limit: self.limits.maximum_records,
+                limit: record_limit,
             });
         }
         let request_bytes = u64::try_from(request.len()).unwrap_or(u64::MAX);
         let reservation = self.limits.pending_reservation_bytes(request_bytes);
-        if state.retained_bytes.saturating_add(reservation) > self.limits.maximum_total_bytes {
+        let byte_limit = self
+            .limits
+            .maximum_total_bytes
+            .saturating_sub(reserved_bytes);
+        if reservation > byte_limit.saturating_sub(state.retained_bytes) {
+            state.capacity_rejections = state.capacity_rejections.saturating_add(1);
             return Err(RequestIdempotencyError::ByteCapacityExceeded {
                 retained: state.retained_bytes,
                 requested: reservation,
-                limit: self.limits.maximum_total_bytes,
+                limit: byte_limit,
             });
         }
         state.retained_bytes = state.retained_bytes.saturating_add(reservation);
@@ -525,17 +559,15 @@ impl BoundedRequestIdempotencyStore {
     /// Returns lock-consistent bounded store pressure without payloads.
     pub fn pressure(&self) -> RequestIdempotencyPressure {
         let state = self.lock_state();
-        let completed_records = state
-            .records
-            .values()
-            .filter(|record| matches!(record.result, RequestResultState::Completed { .. }))
-            .count();
+        // Each completed record has exactly one deadline in the index.
+        let completed_records = state.expirations.len();
         RequestIdempotencyPressure {
             pending_records: state.records.len().saturating_sub(completed_records),
             completed_records,
             retained_bytes: state.retained_bytes,
             record_limit: self.limits.maximum_records,
             byte_limit: self.limits.maximum_total_bytes,
+            capacity_rejections: state.capacity_rejections,
         }
     }
 
@@ -590,6 +622,7 @@ struct RequestIdempotencyState {
     records: BTreeMap<RequestIdempotencyScope, RequestIdempotencyRecord>,
     expirations: BTreeMap<RequestExpirationKey, ()>,
     retained_bytes: u64,
+    capacity_rejections: u64,
 }
 
 impl RequestIdempotencyState {
@@ -598,6 +631,7 @@ impl RequestIdempotencyState {
             records: BTreeMap::new(),
             expirations: BTreeMap::new(),
             retained_bytes: 0,
+            capacity_rejections: 0,
         }
     }
 }

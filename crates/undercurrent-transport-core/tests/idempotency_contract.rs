@@ -183,6 +183,78 @@ fn pending_reservation_accounts_for_maximum_response_before_mutation_runs() {
     ));
 }
 
+#[test]
+fn reduced_admission_preserves_replay_and_conflicts_even_at_the_hard_limit() {
+    let store = store(2, 128, 16, 16);
+    let ordinary = scope(1, "ordinary");
+    let control = scope(2, "control");
+    let reserve = |key, request| store.reserve_with_headroom(key, request, 1, 32);
+    assert_eq!(
+        reserve(ordinary.clone(), bytes("one")).unwrap(),
+        RequestIdempotencyReservation::Reserved
+    );
+    assert_eq!(
+        reserve(control.clone(), bytes("two")),
+        Err(RequestIdempotencyError::RecordCapacityExceeded { limit: 1 })
+    );
+    assert_eq!(
+        store.reserve(control.clone(), bytes("two")).unwrap(),
+        RequestIdempotencyReservation::Reserved
+    );
+    assert_eq!(
+        reserve(ordinary.clone(), bytes("one")).unwrap(),
+        RequestIdempotencyReservation::Pending
+    );
+    assert_eq!(
+        store.reserve(ordinary.clone(), bytes("diff")).unwrap(),
+        RequestIdempotencyReservation::PayloadConflict
+    );
+    let now = Instant::now();
+    store.complete(&ordinary, bytes("result"), now).unwrap();
+    assert_eq!(
+        reserve(ordinary, bytes("one")).unwrap(),
+        RequestIdempotencyReservation::Completed {
+            response: bytes("result")
+        }
+    );
+    assert_eq!(
+        store.reserve(scope(3, "more"), bytes("three")),
+        Err(RequestIdempotencyError::RecordCapacityExceeded { limit: 2 })
+    );
+    let pressure = store.pressure();
+    assert_eq!(pressure.pending_records, 1);
+    assert_eq!(pressure.completed_records, 1);
+    assert_eq!(pressure.capacity_rejections, 2);
+    assert_eq!(store.expire_before(now).records, 1);
+    assert_eq!(store.pressure().completed_records, 0);
+    assert_eq!(store.pressure().pending_records, 1);
+    assert_eq!(store.pressure().capacity_rejections, 2);
+}
+
+#[test]
+fn byte_headroom_covers_a_full_pending_request_and_response() {
+    let store = store(8, 64, 16, 16);
+    let payload: Arc<[u8]> = Arc::from([b'x'; 16]);
+    store
+        .reserve_with_headroom(scope(1, "ordinary"), payload.clone(), 1, 32)
+        .unwrap();
+    assert_eq!(
+        store.reserve_with_headroom(scope(2, "blocked"), bytes("x"), 1, 32),
+        Err(RequestIdempotencyError::ByteCapacityExceeded {
+            retained: 32,
+            requested: 17,
+            limit: 32
+        })
+    );
+    store.reserve(scope(3, "control"), payload).unwrap();
+    assert_eq!(store.pressure().retained_bytes, 64);
+    assert_eq!(store.pressure().capacity_rejections, 1);
+    assert!(matches!(
+        store.reserve(scope(4, "overflow"), bytes("y")),
+        Err(RequestIdempotencyError::ByteCapacityExceeded { limit: 64, .. })
+    ));
+}
+
 fn store(
     maximum_records: usize,
     maximum_total_bytes: u64,

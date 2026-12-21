@@ -122,6 +122,14 @@ pub enum DaemonDiagnosticField {
     Limit,
     /// Largest observed operation duration in microseconds.
     MaximumDurationMicros,
+    /// Replayable completed requests.
+    Completed,
+    /// Record headroom for lifecycle requests.
+    ReservedRecords,
+    /// Byte headroom for lifecycle requests.
+    ReservedBytes,
+    /// New replay reservations denied by record or byte limits since startup.
+    CapacityRejections,
     /// Current pending work count.
     Pending,
     /// Current work still preparing for activation.
@@ -250,7 +258,7 @@ pub enum DaemonDiagnosticField {
 
 impl DaemonDiagnosticField {
     /// Complete diagnostic field registry in declaration order.
-    pub const ALL: [Self; 84] = [
+    pub const ALL: [Self; 88] = [
         Self::Accepting,
         Self::Active,
         Self::Backpressured,
@@ -273,6 +281,10 @@ impl DaemonDiagnosticField {
         Self::ItemLimit,
         Self::Limit,
         Self::MaximumDurationMicros,
+        Self::Completed,
+        Self::ReservedRecords,
+        Self::ReservedBytes,
+        Self::CapacityRejections,
         Self::Pending,
         Self::Preparing,
         Self::Queued,
@@ -362,6 +374,10 @@ impl DaemonDiagnosticField {
             Self::ItemLimit => "item_limit",
             Self::Limit => "limit",
             Self::MaximumDurationMicros => "maximum_duration_micros",
+            Self::Completed => "completed",
+            Self::ReservedRecords => "reserved_records",
+            Self::ReservedBytes => "reserved_bytes",
+            Self::CapacityRejections => "capacity_rejections",
             Self::Pending => "pending",
             Self::Preparing => "preparing",
             Self::Queued => "queued",

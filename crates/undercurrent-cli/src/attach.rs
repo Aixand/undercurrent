@@ -16,8 +16,8 @@ use std::time::Duration;
 use crate::cli_support::{CliOutputError, CommonExitCode};
 use crate::group::renderer::{Renderer, fit};
 use undercurrent_protocol::{
-    InputObservationPolicyDto, LifecycleStateDto, ProductErrorCategory, ProductOperation,
-    ProductRequest, ProductStreamItem, ProductSuccess, ReadTerminalOutputRequest,
+    InputObservationPolicyDto, LifecycleStateDto, MutationContext, ProductErrorCategory,
+    ProductOperation, ProductRequest, ProductStreamItem, ProductSuccess, ReadTerminalOutputRequest,
     ReadTerminalScreenRequest, ResizeTerminalRequest, RestartStatusDto, SendTerminalInputRequest,
     SessionDeltaDto, SessionDeltaKindDto, SessionSummaryDto, TerminalInitialModeDto,
     TerminalInputDto, TerminalOutputPageDto, TerminalScreenSnapshotDto, TerminalSizeDto,
@@ -267,6 +267,9 @@ impl OpenedInteractiveAttach<'_> {
         Ok(finished)
     }
 
+    // Send live input (including terminal replies) and geometry once. The SDK
+    // never replays these requests, so they need no retained response key.
+    // Shell creation still uses the shared mutation source.
     fn send_input(&self, items: Vec<TerminalInputDto>) -> Result<(), CliError> {
         if self.input_finished.get() {
             return Ok(());
@@ -274,9 +277,7 @@ impl OpenedInteractiveAttach<'_> {
         let result = self.client.request(
             ProductRequest::SendTerminalInput(SendTerminalInputRequest {
                 expected_revision: None,
-                mutation: self
-                    .mutations
-                    .next(CliCommand::Attach, ProductOperation::SendTerminalInput),
+                mutation: MutationContext::current(ProductOperation::SendTerminalInput),
                 session_id: self.session_id.clone(),
                 delivery_id: None,
                 items,
@@ -315,9 +316,7 @@ impl OpenedInteractiveAttach<'_> {
         let size = attach_viewport(size, self.limits)?;
         let success = self.client.request(
             ProductRequest::ResizeTerminal(ResizeTerminalRequest {
-                mutation: self
-                    .mutations
-                    .next(CliCommand::Attach, ProductOperation::ResizeTerminal),
+                mutation: MutationContext::current(ProductOperation::ResizeTerminal),
                 session_id: self.session_id.clone(),
                 size,
             }),
@@ -655,7 +654,7 @@ where
         let size = attach_viewport(size, self.limits)?;
         let resized = self.client.request(
             ProductRequest::ResizeTerminal(ResizeTerminalRequest {
-                mutation: mutations.next(CliCommand::Attach, ProductOperation::ResizeTerminal),
+                mutation: MutationContext::current(ProductOperation::ResizeTerminal),
                 session_id: session_id.clone(),
                 size,
             }),
@@ -2142,6 +2141,8 @@ mod tests {
         let ProductRequest::ResizeTerminal(resize) = &requests[2] else {
             panic!("expected resize request")
         };
+        assert!(resize.mutation == MutationContext::current(ProductOperation::ResizeTerminal));
+        assert!(input.mutation == MutationContext::current(ProductOperation::SendTerminalInput));
         assert_eq!(resize.size.columns, 160);
         assert_eq!(resize.size.rows, 80);
     }
@@ -2346,14 +2347,14 @@ mod tests {
         };
         assert_eq!(first_resize.size.rows, 23);
         assert_eq!(second_resize.size.rows, 23);
-        assert_ne!(
-            first_resize.mutation.idempotency_key,
-            second_resize.mutation.idempotency_key
-        );
+        let resize = MutationContext::current(ProductOperation::ResizeTerminal);
+        assert!(first_resize.mutation == resize);
+        assert!(second_resize.mutation == resize);
         let ProductRequest::SendTerminalInput(input) = &requests[3] else {
             panic!("expected input")
         };
         assert_eq!(input.session_id, "session-2");
+        assert!(input.mutation == MutationContext::current(ProductOperation::SendTerminalInput));
         assert_eq!(input.items.len(), 1);
         assert!(matches!(&input.items[0], TerminalInputDto::Text { text } if text == "x"));
         assert!(terminal.restored);

@@ -34,6 +34,17 @@
       "notes": "POSIX PTY and isolated daemon; debug binaries by default"
     },
     {
+      "id": "interactive-capacity",
+      "path": "tests/e2e/cli/interactive-capacity.py",
+      "group": "cli",
+      "platforms": ["linux", "darwin"],
+      "mode": "manual",
+      "requires": [],
+      "binaries": ["uc", "uc-daemon", "uc-session-host"],
+      "command": ["{python}", "tests/e2e/cli/interactive-capacity.py"],
+      "notes": "Saturate keyed request admission and verify attach, group input, stop and shutdown"
+    },
+    {
       "id": "attach-picker",
       "path": "tests/e2e/cli/attach-picker.py",
       "group": "cli",

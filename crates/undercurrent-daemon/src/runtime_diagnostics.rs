@@ -280,6 +280,7 @@ impl DaemonDiagnosticSource for DaemonRuntimeDiagnostics {
         }
         if sections.contains(&DaemonDiagnosticSection::Persistence) {
             rows.extend(self.persistence_rows(
+                dispatcher.as_deref(),
                 persistence.ok_or(DaemonOperationsError::SourceInvariant)?,
                 section_row_limit,
             ));
