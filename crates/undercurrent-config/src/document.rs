@@ -169,6 +169,8 @@ impl Default for ProcessRuntimeConfig {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct TerminalRuntimeConfig {
+    /// Allow focused, writable interactive panes to send OSC 52 text writes.
+    pub allow_clipboard_write: bool,
     /// Local normal-screen history.
     pub scrollback: ScrollbackConfig,
     /// Maximum retained output bytes for one session.
@@ -190,6 +192,7 @@ pub struct TerminalRuntimeConfig {
 impl Default for TerminalRuntimeConfig {
     fn default() -> Self {
         Self {
+            allow_clipboard_write: false,
             scrollback: ScrollbackConfig::default(),
             per_session_bytes: 2_097_152,
             global_bytes: 268_435_456,

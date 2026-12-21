@@ -95,6 +95,7 @@ configuration (or `prefix = "ctrl-b"` under `[shortcuts]` in TOML). See
 | `s` | Pick a session for the focused pane | Pick a saved group member |
 | `?` | Show shortcut help | Show shortcut help |
 | `[` / `]` | Enter copy mode / paste the local buffer | Same |
+| `y` | Toggle application clipboard writes for the focused pane | Same |
 | `%` / `"` | Split into columns / rows | No group action |
 | `o` / `z` / `x` | Focus next pane / zoom / close pane | No group action |
 | `c` / `n` / `p` | No direct-attach action | Create shell / next member / previous member |
@@ -159,6 +160,42 @@ on your terminal.
 
 Prefix then `]` pastes the local buffer into the focused
 session, respecting the child's bracketed-paste mode.
+
+### Let a trusted application copy to your clipboard
+
+An application that captures the mouse can handle your selection itself.
+If it reports a copy but your clipboard stays unchanged, it may use OSC 52.
+Undercurrent blocks application clipboard writes by default.
+
+1. Attach normally to a session whose output you trust. Press **Alt-U**, then
+   lowercase **y**. Check that the status bar says `App clipboard writes enabled`.
+2. Repeat the application's copy action. Paste into a local text editor to
+   verify the result. Over SSH, the terminal on your computer must accept OSC 52.
+3. Press **Alt-U**, then **y** again to disable writes. Detaching or replacing the
+   pane also discards the temporary choice.
+
+Any program that can print to an enabled pane can replace your clipboard.
+Check copied commands before you run them. To copy from an untrusted session,
+use Undercurrent's own copy mode with **Alt-U**, then **[**.
+
+To enable writes for every new pane, set `terminal.allow_clipboard_write` to
+`true` in the [active configuration](../configuration/README.md). For TOML,
+add the following setting under the existing `[terminal]` table or create it
+if absent.
+
+```toml
+[terminal]
+allow_clipboard_write = true
+```
+
+Run `uc config validate` and attach again. Set the value to `false` to restore
+the default for future attachments. The CLI reads this setting on startup.
+
+Only the focused, writable live view accepts application writes. Read-only
+views, frozen selections, and replayed output cannot change your clipboard.
+For `--from-offset`, attach again without the flag to use a live screen.
+Undercurrent accepts up to 1 MiB of UTF-8 text per write. It blocks clipboard
+reads and leaves the local prefix-then-`]` paste buffer unchanged.
 
 ### Override detach keys
 

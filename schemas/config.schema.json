@@ -213,6 +213,10 @@
         "subscriptions": {
           "$ref": "#/$defs/positiveInteger"
         },
+        "allow_clipboard_write": {
+          "type": "boolean",
+          "default": false
+        },
         "scrollback": {
           "type": "object",
           "additionalProperties": false,

@@ -68,7 +68,9 @@ def main():
             program = (
                 "import sys\n"
                 "print('\\x1b[2J\\x1b[HCOPYME\\r\\nREADY', flush=True)\n"
-                "for line in sys.stdin: print('ACK:' + line.strip(), flush=True)\n"
+                "for line in sys.stdin:\n"
+                " if line.startswith('CLIP'): print('\\x1b]52;c;QVBQ\\x07', end='')\n"
+                " print('ACK:' + line.strip(), flush=True)\n"
             )
             for name in ["modes-a", "modes-b"]:
                 cli("start", name, "--", sys.executable, "-u", "-c", program)
@@ -87,6 +89,8 @@ def main():
             expect(b"\x1b]52;c;Q09QWU1F\x07")
             send(b"\x1b")
             expect(b"Alt+U")
+            send(b"\x1buy")
+            expect(b"writes enabled")
             send(b"\x1bu%")
             expect(b"modes-b")
             send(b"q")
@@ -98,8 +102,17 @@ def main():
             until(lambda: geometry("modes-b") == {"columns": 50, "rows": 23})
             send(b"\x1bu]\r")
             expect(b"ACK:COPYME")
-            send(b"\x1buoFIRST\r")
-            expect(b"ACK:FIRST")
+            # The new pane does not inherit the first pane's temporary grant.
+            send(b"CLIP-B\r")
+            expect(b"ACK:CLIP-B")
+            assert b"\x1b]52;" not in output
+            output.clear()
+            cli("send", "modes-a", "--raw", "--newline", "CLIP-BACKGROUND")
+            expect(b"ACK:CLIP-BACKGROUND")
+            assert b"\x1b]52;" not in output
+            send(b"\x1buoCLIP-FOCUSED\r")
+            expect(b"ACK:CLIP-FOCUSED")
+            assert output.count(b"\x1b]52;c;QVBQ\x07") == 1
             send(b"\x1buz")
             until(lambda: geometry("modes-a") == {"columns": 100, "rows": 23})
             send(b"\x1buz")

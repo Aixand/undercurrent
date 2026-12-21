@@ -175,6 +175,7 @@ if the reported prefix differs from your expectation.
 | Symptom or task | Settings to investigate |
 | --- | --- |
 | CLI default timeout/page size | `cli`, with explicit command flags taking precedence. |
+| [Application clipboard writes](../cli/interactive.md#let-a-trusted-application-copy-to-your-clipboard) | `terminal.allow_clipboard_write` defaults to `false`. Enable it only for trusted output. |
 | Session and attachment scrollback | `terminal.scrollback.memory_lines`; zero disables screen history, not raw-output capture. |
 | Retained terminal history | `terminal` per-session/global bytes, chunks, and replay limits. |
 | Process admission or input pressure | `process`, `services`, and the coupled session/output capacities. |

@@ -886,6 +886,7 @@ where
             })?;
             let opened = InteractiveAttachExecutor::new(client, timeout, limits)
                 .with_scrollback(configuration.document().terminal.scrollback)
+                .with_clipboard_write(configuration.document().terminal.allow_clipboard_write)
                 .open_session(
                     result.session.id,
                     attach.preparation.initial.clone(),
@@ -905,7 +906,8 @@ where
                 command: CliCommand::Attach,
             })?;
             let executor = InteractiveAttachExecutor::new(client, timeout, limits)
-                .with_scrollback(configuration.document().terminal.scrollback);
+                .with_scrollback(configuration.document().terminal.scrollback)
+                .with_clipboard_write(configuration.document().terminal.allow_clipboard_write);
             let opened = if let Some(name) = &arguments.name {
                 executor.open_name(name, attach.preparation.initial.clone(), attach.size)?
             } else {

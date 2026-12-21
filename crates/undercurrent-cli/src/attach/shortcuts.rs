@@ -17,6 +17,7 @@ impl OpenedInteractiveAttach<'_> {
         cancellation: &CliStreamCancellation,
         occupied: &[String],
     ) -> Result<Option<Self>, CliError> {
+        self.renderer.suspend_clipboard();
         let splitting = matches!(
             action,
             ShortcutAction::SplitColumns | ShortcutAction::SplitRows
@@ -60,6 +61,7 @@ impl OpenedInteractiveAttach<'_> {
                     format!("{prefix}, d: detach"),
                     format!("{prefix}, s: sessions"),
                     format!("{prefix}, [: copy mode  ]: paste buffer"),
+                    format!("{prefix}, y: toggle app clipboard writes for this pane"),
                     format!("{prefix}, %: split columns  \" : split rows"),
                     format!("{prefix}, o: next pane  z: zoom  x: close pane"),
                     format!("{prefix}, ?: help"),

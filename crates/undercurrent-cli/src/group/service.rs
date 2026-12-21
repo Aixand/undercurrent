@@ -27,6 +27,7 @@ use undercurrent_protocol::{
 
 pub(super) struct Service<'a, P> {
     pub scrollback: undercurrent_config::ScrollbackConfig,
+    pub allow_clipboard_write: bool,
     pub shortcuts: undercurrent_config::ShortcutPreferences,
     pub client: &'a P,
     pub store: Store,
@@ -44,6 +45,7 @@ impl<'a, P: CliProductStreamPort> Service<'a, P> {
     ) -> Result<Self, CliError> {
         Ok(Self {
             scrollback: config.document().terminal.scrollback,
+            allow_clipboard_write: config.document().terminal.allow_clipboard_write,
             shortcuts: config.document().shortcuts.clone(),
             client,
             store: Store::new(
@@ -552,6 +554,7 @@ mod tests {
         };
         let service = Service {
             scrollback: Default::default(),
+            allow_clipboard_write: false,
             shortcuts: Default::default(),
             launch_labels: BTreeMap::new(),
             launch_metadata: BTreeMap::new(),
@@ -626,6 +629,7 @@ mod tests {
         };
         let service = Service {
             scrollback: Default::default(),
+            allow_clipboard_write: false,
             shortcuts: Default::default(),
             launch_labels: BTreeMap::new(),
             launch_metadata: BTreeMap::new(),
@@ -694,6 +698,7 @@ mod tests {
         };
         let service = Service {
             scrollback: Default::default(),
+            allow_clipboard_write: false,
             shortcuts: Default::default(),
             launch_labels: BTreeMap::new(),
             launch_metadata: BTreeMap::new(),
@@ -737,6 +742,7 @@ mod tests {
         };
         let service = Service {
             scrollback: Default::default(),
+            allow_clipboard_write: false,
             shortcuts: Default::default(),
             launch_labels: BTreeMap::new(),
             launch_metadata: BTreeMap::new(),

@@ -52,6 +52,9 @@ impl<'a> Workspace<'a> {
         for (index, pane) in self.panes.iter_mut().enumerate() {
             pane.visible = false;
             pane.focused = index == self.active;
+            if !pane.focused {
+                pane.renderer.suspend_clipboard();
+            }
             pane.tiled = tiled;
             pane.renderer.invalidate();
             pane.dirty = true;
@@ -250,6 +253,16 @@ impl<'a> Workspace<'a> {
             ShortcutAction::Copy => {
                 self.panes[self.active].renderer.enter_copy();
                 self.panes[self.active].dirty = true;
+            }
+            ShortcutAction::ToggleClipboardWrite => {
+                let pane = &mut self.panes[self.active];
+                if pane.read_only {
+                    pane.notice = "App clipboard writes blocked in read-only mode".into();
+                } else if !pane.clipboard_live {
+                    pane.notice = "App clipboard writes unavailable during output replay".into();
+                } else {
+                    pane.renderer.toggle_clipboard_write();
+                }
             }
             ShortcutAction::Paste => {
                 let pane = &mut self.panes[self.active];

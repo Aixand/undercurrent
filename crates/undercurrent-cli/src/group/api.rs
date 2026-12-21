@@ -405,6 +405,7 @@ mod tests {
                 store: Store::new(root, Path::new("/test.sock")).unwrap(),
                 timeout: Duration::from_secs(1),
                 scrollback: Default::default(),
+                allow_clipboard_write: false,
                 shortcuts: Default::default(),
                 launch_labels: BTreeMap::new(),
                 launch_metadata: BTreeMap::new(),

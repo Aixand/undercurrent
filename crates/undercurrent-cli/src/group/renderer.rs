@@ -4,6 +4,7 @@
 
 use crate::{CliError, CliOutputError};
 
+mod clipboard;
 mod selection;
 use crossterm::{
     cursor::MoveTo,
@@ -25,6 +26,9 @@ pub(crate) struct Renderer {
     scrollback: undercurrent_config::ScrollbackConfig,
     pub parser: vt100::Parser,
     query_parser: vte::Parser,
+    clipboard_write: clipboard::ClipboardWrite,
+    allow_clipboard_write: bool,
+    clipboard_notice: Option<&'static str>,
     // Diff only visible cells; cloning Screen would copy the entire history per frame.
     previous: Option<Vec<Option<vt100::Cell>>>,
     previous_bar: String,
@@ -51,6 +55,9 @@ impl Renderer {
             scrollback,
             parser: vt100::Parser::new(size.rows, size.columns, scrollback.memory_lines),
             query_parser: vte::Parser::new(),
+            clipboard_write: Default::default(),
+            allow_clipboard_write: false,
+            clipboard_notice: None,
             previous: None,
             previous_bar: String::new(),
             history_view: None,
@@ -92,6 +99,7 @@ impl Renderer {
         // Snapshot history is bounded by the sender's row and byte budgets.
         self.history_partial = true;
         self.query_parser = vte::Parser::new();
+        self.clipboard_write.reset();
         if alternate {
             self.parser.process(b"\x1b[?1049h");
         }
@@ -99,13 +107,62 @@ impl Renderer {
         self.invalidate();
     }
 
+    pub fn with_clipboard_write(mut self, enabled: bool) -> Self {
+        self.allow_clipboard_write = enabled;
+        self
+    }
+
+    pub fn toggle_clipboard_write(&mut self) {
+        self.clipboard_write.reset();
+        self.allow_clipboard_write = !self.allow_clipboard_write;
+        self.clipboard_notice = Some(if self.allow_clipboard_write {
+            "App clipboard writes enabled for this pane"
+        } else {
+            "App clipboard writes disabled for this pane"
+        });
+    }
+
+    pub fn suspend_clipboard(&mut self) {
+        self.clipboard_write.reset();
+    }
+
+    /// Only the focused, writable pane can supply an outer terminal writer.
+    pub fn process_live(
+        &mut self,
+        bytes: &[u8],
+        writer: &mut impl Write,
+    ) -> Result<Vec<u8>, CliError> {
+        let allowed =
+            self.allow_clipboard_write && self.selection.is_none() && self.history_view.is_none();
+        let (replies, write) = self.process_inner(bytes, allowed);
+        if let Some(text) = write {
+            clipboard(writer, &text)?;
+        }
+        Ok(replies)
+    }
+
     pub fn process(&mut self, bytes: &[u8]) -> Vec<u8> {
+        self.process_inner(bytes, false).0
+    }
+
+    fn process_inner(&mut self, bytes: &[u8], allow_write: bool) -> (Vec<u8>, Option<String>) {
+        if !allow_write {
+            self.suspend_clipboard();
+        }
+        let mut write = None;
         let alternate = self.parser.screen().alternate_screen();
         let mut capture = Queries::default();
         let mut last = 0;
         let mut replies = Vec::new();
         for (index, byte) in bytes.iter().enumerate() {
             self.query_parser.advance(&mut capture, *byte);
+            if allow_write {
+                if let Some(text) = self.clipboard_write.advance(*byte, capture.osc52) {
+                    // Coalesce writes in one chunk to the final valid value.
+                    write = Some(text);
+                }
+                capture.osc52 = false;
+            }
             if let Some(query) = capture.query.take() {
                 // Answer at the query's position in the byte stream. Processing
                 // the whole chunk first could include later cursor movement in
@@ -125,10 +182,11 @@ impl Renderer {
         {
             self.leave_history();
         }
-        replies
+        (replies, write)
     }
 
     fn refresh_history_view(&mut self) {
+        self.suspend_clipboard();
         self.history_view =
             (self.parser.screen().scrollback() > 0).then(|| self.parser.screen().clone());
     }
@@ -141,6 +199,8 @@ impl Renderer {
 
     /// Captures a frozen terminal view for local copy selection and requests a redraw.
     pub fn enter_copy(&mut self) {
+        self.clipboard_notice = None;
+        self.suspend_clipboard();
         self.pending_drag = None;
         self.selection = Some(Selection::capture(&mut self.parser));
         self.invalidate();
@@ -153,6 +213,10 @@ impl Renderer {
     /// Handle local navigation before the read-only gate or child input encoding.
     /// Shift+PageUp/PageDown override application mouse capture; Shift+End returns live.
     pub fn history_input(&mut self, input: &TerminalInputDto) -> bool {
+        if !matches!(input, TerminalInputDto::Mouse { event } if event.event == MouseEventKindDto::Move)
+        {
+            self.clipboard_notice = None;
+        }
         if self.selection.is_none() {
             match input {
                 TerminalInputDto::Mouse { event }
@@ -371,7 +435,9 @@ impl Renderer {
         focused: bool,
     ) -> Result<(), CliError> {
         let history_bar;
-        let bar = if let Some(selection) = &self.selection {
+        let bar = if let Some(notice) = self.clipboard_notice {
+            notice
+        } else if let Some(selection) = &self.selection {
             selection.bar()
         } else if self.history_notice {
             history_bar = if self.parser.screen().alternate_screen() {
@@ -548,6 +614,7 @@ fn color(c: vt100::Color) -> Color {
 
 #[derive(Default)]
 struct Queries {
+    osc52: bool,
     query: Option<Query>,
 }
 enum Query {
@@ -603,6 +670,7 @@ impl vte::Perform for Queries {
         };
     }
     fn osc_dispatch(&mut self, params: &[&[u8]], _bell: bool) {
+        self.osc52 = matches!(params, [b"52", b"" | b"c", _]);
         self.query = match params {
             [b"10", b"?"] => Some(Query::Foreground),
             [b"11", b"?"] => Some(Query::Background),

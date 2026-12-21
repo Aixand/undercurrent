@@ -77,6 +77,13 @@ capacities, not preallocated memory or guaranteed throughput.
 | `client`<br>[Client projection](../../crates/undercurrent-daemon/src/config_client.rs) | Dial/cancellation timing, writer/bulk/mailbox bounds, reconnect backoff/jitter/attempts, parallel resumes and response deadline. Native CLI connection uses a [compiled profile](../../crates/undercurrent-config/docs/internals/loading.md#client-configuration-boundary). |
 | `services`<br>[Service projection](../../crates/undercurrent-daemon/src/config_services.rs) | Admission bounds for command/environment/path/health/terminal/input/work/query/event/profile data; registry capacities; foreground evidence age/confidence; profile rules, traits and input delay; regex cache, compilation and input limits. Validates application/domain bounds separately from process or transport limits. |
 
+`terminal.allow_clipboard_write` is a Boolean that defaults to `false`.
+When enabled, the [interactive CLI](../guides/cli/interactive.md#let-a-trusted-application-copy-to-your-clipboard)
+accepts application OSC 52 writes in the focused, writable live pane.
+The [clipboard parser](../../crates/undercurrent-cli/src/group/renderer/clipboard.rs)
+accepts a nonempty UTF-8 value up to 1 MiB after Base64 decoding, with target
+`c` or the default target. It ignores reads, other targets, and invalid writes.
+
 `terminal.scrollback.memory_lines` defaults to 2,000; zero disables
 normal-screen history in session parsers and attached renderers. Snapshots
 restore the newest rows that fit `process.screen_snapshot_bytes`, preserving

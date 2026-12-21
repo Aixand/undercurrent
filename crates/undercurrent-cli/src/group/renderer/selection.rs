@@ -267,7 +267,7 @@ impl Selection {
     }
 }
 
-/// Only explicit user copies reach the outer clipboard; child OSC sequences remain confined.
+/// Encode a local selection or validated application text as a fresh clipboard write.
 pub(crate) fn clipboard(writer: &mut impl Write, text: &str) -> Result<(), CliError> {
     use base64::Engine;
     let encoded = base64::engine::general_purpose::STANDARD.encode(text);

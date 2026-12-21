@@ -58,14 +58,22 @@ fn input_allowance_is_configurable_and_must_fit_request_and_process_budgets() {
 fn yaml_and_toml_resolve_identical_defaults_and_overrides() {
     let home = tempfile::tempdir().unwrap();
     let d = discovery(home.path());
+    assert!(
+        !load_config(&d)
+            .unwrap()
+            .settings
+            .terminal
+            .allow_clipboard_write
+    );
     let yaml = home.path().join("config.yaml");
-    std::fs::write(&yaml, "schema_version: 0.1.0-beta\ncli:\n  command_timeout_millis: 45000\nterminal:\n  scrollback:\n    memory_lines: 0\nshortcuts:\n  prefix: ctrl-a\n").unwrap();
+    std::fs::write(&yaml, "schema_version: 0.1.0-beta\ncli:\n  command_timeout_millis: 45000\nterminal:\n  allow_clipboard_write: true\n  scrollback:\n    memory_lines: 0\nshortcuts:\n  prefix: ctrl-a\n").unwrap();
     let first = load_config(&d).unwrap();
     assert_eq!(first.settings.cli.command_timeout_millis, 45000);
+    assert!(first.settings.terminal.allow_clipboard_write);
     assert_eq!(first.settings.terminal.replay_bytes, 1048576);
     assert_eq!(first.settings.terminal.scrollback.memory_lines, 0);
     std::fs::remove_file(yaml).unwrap();
-    std::fs::write(home.path().join("config.toml"), "schema_version = \"0.1.0-beta\"\n[cli]\ncommand_timeout_millis = 45000\n[terminal.scrollback]\nmemory_lines = 0\n[shortcuts]\nprefix = 'ctrl-a'\n").unwrap();
+    std::fs::write(home.path().join("config.toml"), "schema_version = \"0.1.0-beta\"\n[cli]\ncommand_timeout_millis = 45000\n[terminal]\nallow_clipboard_write = true\n[terminal.scrollback]\nmemory_lines = 0\n[shortcuts]\nprefix = 'ctrl-a'\n").unwrap();
     assert_eq!(first.settings, load_config(&d).unwrap().settings);
 }
 

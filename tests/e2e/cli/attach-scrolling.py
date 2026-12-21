@@ -124,8 +124,50 @@ def main():
             terminal.send(b"\x1bud")
             terminal.exited(0)
             assert len(json.loads(cli("--json", "ls"))["items"]) == 2
+
+            # Only a live, trusted pane may relay application clipboard writes.
+            write = b"\x1b]52;c;QVBQQ09QWQ==\x07"
+            child = (
+                "import os,tty\n"
+                "tty.setraw(0)\n"
+                "os.write(1,b'CLIPREADY')\n"
+                "while key := os.read(0,1):\n"
+                f" os.write(1, {write!r} + b'\\r\\nSENT-' + key)\n"
+            )
+            cli("start", "clipboard", "--", sys.executable, "-u", "-c", child)
+            terminal = attach("clipboard")
+            terminal.expect(b"CLIPREADY")
+            terminal.send(b"a")
+            terminal.expect(b"SENT-a")
+            assert b"\x1b]52;" not in terminal.output
+            terminal.send(b"\x1buy")
+            terminal.expect(b"writes enabled")
+            terminal.send(b"b")
+            terminal.expect(b"SENT-b")
+            assert terminal.output.count(write) == 1
+            terminal.send(b"\x1buy")
+            terminal.expect(b"writes disabled")
+            terminal.send(b"c")
+            terminal.expect(b"SENT-c")
+            assert b"\x1b]52;" not in terminal.output
+            terminal.send(b"\x1bud")
+            terminal.exited(0)
+
+            config = Path(env["UNDERCURRENT_HOME"]) / "config.yaml"
+            config.write_text("terminal:\n  allow_clipboard_write: true\n", encoding="utf-8")
+            cli("config", "validate")
+            for key, args in zip("def", [("--read-only",), ("--from-offset", "0"), ()]):
+                terminal = attach("clipboard", *args)
+                terminal.expect(b"SENT-c")
+                assert b"\x1b]52;" not in terminal.output, "replayed a previous write"
+                cli("send", "clipboard", "--raw", "--no-newline", key)
+                terminal.expect(b"SENT-" + key.encode())
+                assert terminal.output.count(write) == (0 if args else 1), args
+                terminal.send(b"\x1bud")
+                terminal.exited(0)
+
             print("PASS: picker and direct attach, retained shell history, repeated mouse copies, "
-                  "copy scrolling, live return, child mouse/paste/cursor modes and terminal restoration")
+                  "copy scrolling, live return, child mouse/paste/cursor modes, OSC 52 policy and terminal restoration")
         finally:
             for terminal in terminals:
                 terminal.close()

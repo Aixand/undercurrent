@@ -101,6 +101,7 @@ pub(crate) enum ShortcutAction {
     Previous,
     Copy,
     Paste,
+    ToggleClipboardWrite,
     SplitColumns,
     SplitRows,
     Focus,
@@ -241,6 +242,9 @@ impl DetachMatcher {
                         }
                         Some(DetachKey::Literal('p')) if self.workspace => {
                             self.action = Some(ShortcutAction::Previous)
+                        }
+                        Some(DetachKey::Literal('y')) => {
+                            self.action = Some(ShortcutAction::ToggleClipboardWrite)
                         }
                         Some(DetachKey::Literal('[')) => self.action = Some(ShortcutAction::Copy),
                         Some(DetachKey::Literal(']')) => self.action = Some(ShortcutAction::Paste),

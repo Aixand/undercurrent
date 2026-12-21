@@ -50,7 +50,8 @@ capture lacks a screen projection, so screen recovery is unavailable there.
 | Input batching in [attach.rs](../../src/attach.rs) | Enforce item/byte bounds and flush before resize or focus changes |
 | [Cell renderer](../../src/group/renderer.rs) | Interpret child escapes internally and emit a bounded viewport/status frame |
 | Cursor and terminal modes | Answer additional terminal queries using live cursor/geometry; primary attributes, status, and ordinary cursor reports are answered once by the runtime; handle application cursor, bracketed paste, and child mouse modes |
-| [Copy selection](../../src/group/renderer/selection.rs) | Only explicit copies emit outer clipboard OSC 52; frozen views survive output checkpoints and remain open after copying |
+| [Copy selection](../../src/group/renderer/selection.rs) | Explicit copies update the local paste buffer and emit OSC 52. Frozen views survive checkpoints and stay open after copying. |
+| [Application clipboard writes](../../src/group/renderer/clipboard.rs) | Require opt-in and a focused, writable live pane. Validate the full OSC 52 message across chunks, then encode a new write. Ignore reads and keep the local paste buffer separate. |
 | Checkpoints and layout | Reset local history and mark it partial; reserve one status row and restore the focused pane's cursor after background output |
 
 Snapshots include the child's input modes so late attachments preserve mouse,

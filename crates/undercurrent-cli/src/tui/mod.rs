@@ -535,6 +535,7 @@ where
 {
     let result = InteractiveAttachExecutor::new(client, context.timeout.get(), limits)
         .with_scrollback(config.document().terminal.scrollback)
+        .with_clipboard_write(config.document().terminal.allow_clipboard_write)
         .open_session(id, TerminalInitialModeDto::Screen, screen.terminal.size()?)
         .and_then(|opened| {
             opened.consume_in_workspace(

@@ -325,7 +325,8 @@ where
             id: id.to_owned(),
             stream: Subscription(Arc::new(opened.subscription)),
             offset: 0,
-            renderer: Renderer::with_scrollback(self.size, self.service.scrollback),
+            renderer: Renderer::with_scrollback(self.size, self.service.scrollback)
+                .with_clipboard_write(self.service.allow_clipboard_write),
         };
         self.service.select(&self.group.name, id)?;
         self.group.selected = self
@@ -419,7 +420,7 @@ where
         }
     }
 
-    fn pump(&mut self) -> Result<(), CliError> {
+    fn pump(&mut self, output: &mut impl Write, too_small: bool) -> Result<(), CliError> {
         for watch in &self.watches {
             for _ in 0..8 {
                 let Some(item) = receive(&watch.stream)? else {
@@ -493,7 +494,12 @@ where
                             self.notice="Output gap — restored current viewport; older history may be unavailable.".into();
                         } else {
                             let skip = (active.offset - chunk.start_offset()) as usize;
-                            let response = active.renderer.process(&chunk.bytes()[skip..]);
+                            let bytes = &chunk.bytes()[skip..];
+                            let response = if !too_small && matches!(self.mode, Mode::Terminal) {
+                                active.renderer.process_live(bytes, output)?
+                            } else {
+                                active.renderer.process(bytes)
+                            };
                             if !response.is_empty() {
                                 replies.push(TerminalInputDto::Raw { bytes: response });
                             }
@@ -568,7 +574,10 @@ where
                 }
             }
             if !reconnect {
-                if let Err(e) = self.pump() {
+                if let Err(e) = self.pump(output, too_small) {
+                    if matches!(e, CliError::Output(_)) {
+                        return Err(e);
+                    }
                     self.notice = format!("Connection/output unavailable: {e}");
                     reconnect = true;
                     self.dirty = true;
@@ -742,6 +751,12 @@ where
                                 }
                                 Ok(())
                             }
+                            ShortcutAction::ToggleClipboardWrite => {
+                                if let Some(active) = &mut self.active {
+                                    active.renderer.toggle_clipboard_write();
+                                }
+                                Ok(())
+                            }
                             ShortcutAction::Paste => {
                                 let item = self.clipboard.as_ref().and_then(|text| {
                                     self.active.as_mut().and_then(|active| {
@@ -776,6 +791,9 @@ where
                             self.notice = e.to_string();
                         }
                         if let Some(a) = &mut self.active {
+                            if !matches!(self.mode, Mode::Terminal) {
+                                a.renderer.suspend_clipboard();
+                            }
                             a.renderer.invalidate();
                         }
                     }
@@ -914,7 +932,7 @@ where
                     undercurrent_config::ScrollbackConfig { memory_lines: 0 },
                 );
                 let text = format!(
-                    "Undercurrent group shortcuts\r\n\r\n{} then:\r\nC  create shell\r\nN / P  next / previous\r\nS  session picker\r\n[  copy / visual mode   ]  paste copied text\r\nD  detach group (processes keep running)\r\n?  help\r\nPrefix twice  send literal prefix\r\nShift+PageUp/PageDown  UC history\r\nShift+End / Escape in history  live output\r\nEscape  close help / cancel prefix",
+                    "Undercurrent group shortcuts\r\n\r\n{} then:\r\nC  create shell\r\nN / P  next / previous\r\nS  session picker\r\n[  copy / visual mode   ]  paste copied text\r\ny  toggle app clipboard writes for this pane\r\nD  detach group (processes keep running)\r\n?  help\r\nPrefix twice  send literal prefix\r\nShift+PageUp/PageDown  UC history\r\nShift+End / Escape in history  live output\r\nEscape  close help / cancel prefix",
                     self.keys.prefix_label()
                 );
                 help.process(text.as_bytes());

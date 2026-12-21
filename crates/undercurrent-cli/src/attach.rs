@@ -60,6 +60,7 @@ pub struct OpenedInteractiveAttach<'a> {
     lifecycle: Arc<dyn CliProductSubscription>,
     session_id: String,
     output_offset: u64,
+    clipboard_live: bool,
     timeout: Duration,
     limits: CliExecutionLimits,
     mutations: Arc<CliMutationContextSource>,
@@ -213,7 +214,7 @@ impl OpenedInteractiveAttach<'_> {
                     let skipped = usize::try_from(self.output_offset.saturating_sub(start))
                         .map_err(|_| attach_invariant())?;
                     let bytes = output.bytes().get(skipped..).ok_or_else(attach_invariant)?;
-                    self.process_output(bytes)?;
+                    self.process_output(bytes, writer)?;
                     self.output_offset = end;
                     Ok(())
                 }
@@ -368,6 +369,7 @@ impl OpenedInteractiveAttach<'_> {
             .reset(&screen.contents, screen.alternate_screen);
         self.dirty = true;
         self.output_offset = screen.output_offset;
+        self.clipboard_live = true;
         self.draw(writer)
     }
 
@@ -383,6 +385,7 @@ impl OpenedInteractiveAttach<'_> {
             .reset(screen.contents(), screen.alternate_screen());
         self.dirty = true;
         self.output_offset = screen.output_offset();
+        self.clipboard_live = true;
         self.draw(writer)
     }
 
@@ -441,8 +444,17 @@ impl OpenedInteractiveAttach<'_> {
         Ok(())
     }
 
-    fn process_output(&mut self, bytes: &[u8]) -> Result<(), CliError> {
-        let replies = self.renderer.process(bytes);
+    fn process_output(&mut self, bytes: &[u8], writer: &mut impl Write) -> Result<(), CliError> {
+        let replies = if self.clipboard_live
+            && self.focused
+            && self.visible
+            && !self.read_only
+            && !self.input_finished.get()
+        {
+            self.renderer.process_live(bytes, writer)?
+        } else {
+            self.renderer.process(bytes)
+        };
         self.dirty = true;
         if !self.read_only && !replies.is_empty() {
             self.send_input(vec![TerminalInputDto::Raw { bytes: replies }])?;
@@ -511,7 +523,7 @@ impl OpenedInteractiveAttach<'_> {
                             usize::try_from(self.output_offset.saturating_sub(from_offset))
                                 .map_err(|_| attach_invariant())?;
                         let remaining = bytes.get(skipped..).ok_or_else(attach_invariant)?;
-                        self.process_output(remaining)?;
+                        self.process_output(remaining, writer)?;
                     }
                     self.output_offset = next_offset;
                     if !has_more {
@@ -561,6 +573,7 @@ where
     P: CliProductStreamPort,
 {
     scrollback: undercurrent_config::ScrollbackConfig,
+    allow_clipboard_write: bool,
     client: &'a P,
     timeout: Duration,
     limits: CliExecutionLimits,
@@ -578,6 +591,7 @@ where
     pub fn new(client: &'a P, timeout: Duration, limits: CliExecutionLimits) -> Self {
         Self {
             scrollback: undercurrent_config::ScrollbackConfig::default(),
+            allow_clipboard_write: false,
             client,
             timeout,
             limits,
@@ -588,6 +602,12 @@ where
     /// Sets validated local history preferences for this attachment and its reopen path.
     pub fn with_scrollback(mut self, scrollback: undercurrent_config::ScrollbackConfig) -> Self {
         self.scrollback = scrollback;
+        self
+    }
+
+    /// Sets the initial application clipboard permission for each newly opened pane.
+    pub fn with_clipboard_write(mut self, enabled: bool) -> Self {
+        self.allow_clipboard_write = enabled;
         self
     }
 
@@ -693,12 +713,14 @@ where
         let timeout = self.timeout;
         let limits = self.limits;
         let scrollback = self.scrollback;
+        let allow_clipboard_write = self.allow_clipboard_write;
         let reopen_mutations = Arc::clone(&mutations);
         Ok(OpenedInteractiveAttach {
             client: self.client,
             reopen: Box::new(move |id, size| {
                 Self {
                     scrollback,
+                    allow_clipboard_write,
                     client,
                     timeout,
                     limits,
@@ -715,7 +737,10 @@ where
             mutations,
             terminal_size: size,
             outer_size,
-            renderer: Renderer::with_scrollback(size, self.scrollback),
+            // Replay may contain old writes. Only a screen checkpoint establishes a live boundary.
+            clipboard_live: false,
+            renderer: Renderer::with_scrollback(size, self.scrollback)
+                .with_clipboard_write(allow_clipboard_write),
             session_name,
             read_only: false,
             input_finished: Cell::new(false),
@@ -1068,7 +1093,7 @@ mod tests {
                 )
                 .unwrap()
         );
-        opened.process_output(b"\x1b[?6n").unwrap();
+        opened.process_output(b"\x1b[?6n", &mut Vec::new()).unwrap();
         assert!(
             !client
                 .requests
@@ -1938,7 +1963,7 @@ mod tests {
             .unwrap();
         for index in 0..10 {
             opened
-                .process_output(format!("line {index}\r\n").as_bytes())
+                .process_output(format!("line {index}\r\n").as_bytes(), &mut Vec::new())
                 .unwrap();
         }
         let mut output = Vec::new();
@@ -2459,7 +2484,7 @@ mod tests {
             b"\r\nscroll\r\nscroll\x1b[2J\x1b[Happlication",
             b"\x1b[?1049l\x1b[2J\x1b[Hshell",
         ] {
-            opened.process_output(bytes).unwrap();
+            opened.process_output(bytes, &mut Vec::new()).unwrap();
             output.clear();
             opened.draw(&mut output).unwrap();
             outer.process(&output);
