@@ -536,19 +536,20 @@ fn paced_submit_blocks_other_writers_until_its_trailing_enter_is_flushed() {
     let writer_runtime = runtime.clone();
     let writer_session = session.clone();
     let writer_process = process.id.clone();
+    let pause = Duration::from_millis(150);
     let first_writer = thread::spawn(move || {
+        let started = Instant::now();
         block_on(
             writer_runtime.write_input(
                 &writer_session,
                 &writer_process,
                 &first,
-                InputDeliveryPolicy::paced_trailing_submit(
-                    Duration::from_millis(150),
-                    Duration::from_secs(2),
-                )
-                .expect("paced policy"),
+                InputDeliveryPolicy::paced_trailing_submit(pause, Duration::from_secs(2))
+                    .expect("paced policy"),
             ),
         )
+        .expect("first input writes");
+        started
     });
     wait_until(Duration::from_secs(1), || {
         runtime
@@ -556,7 +557,6 @@ fn paced_submit_blocks_other_writers_until_its_trailing_enter_is_flushed() {
             .is_ok_and(|pressure| pressure.queued_input_bytes > 0)
     });
 
-    let second_started = Instant::now();
     block_on(runtime.write_input(
         &session,
         &process.id,
@@ -564,11 +564,11 @@ fn paced_submit_blocks_other_writers_until_its_trailing_enter_is_flushed() {
         InputDeliveryPolicy::immediate(),
     ))
     .expect("second input writes after paced delivery");
-    assert!(second_started.elapsed() >= Duration::from_millis(100));
-    first_writer
-        .join()
-        .expect("first writer does not panic")
-        .expect("first input writes");
+    // A busy runner may observe queued input late in the pause. Measure
+    // from the paced write itself and capture completion before joining it.
+    let second_finished = Instant::now();
+    let first_started = first_writer.join().expect("first writer does not panic");
+    assert!(second_finished.duration_since(first_started) >= pause);
 
     wait_for_output(&runtime, &session, b"reply:first|second");
     assert_eq!(next_exit(&runtime).outcome, ProcessOutcome::Exited(0));

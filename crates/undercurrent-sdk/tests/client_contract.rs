@@ -659,9 +659,34 @@ fn negotiated_heartbeat_closes_a_silent_physical_transport() {
 
 #[test]
 fn slow_consumer_isolated_without_advancing_past_unconsumed_data() {
+    // The default recorder deliberately drops samples on lock contention.
+    // Isolate these two observations from unrelated reader and writer traffic.
+    #[derive(Default)]
+    struct OverloadTelemetry(undercurrent_sdk::BoundedClientTelemetry);
+
+    impl undercurrent_sdk::ClientTelemetry for OverloadTelemetry {
+        fn emit_diagnostic(&self, name: ClientDiagnosticName) {
+            if name == ClientDiagnosticName::SlowConsumerDetected {
+                self.0.emit_diagnostic(name);
+            }
+        }
+
+        fn record_metric(&self, name: ClientMetricName, value: f64) {
+            if name == ClientMetricName::OverloadRejections {
+                self.0.record_metric(name, value);
+            }
+        }
+    }
+
+    let telemetry = Arc::new(OverloadTelemetry::default());
     let transport = Arc::new(MemoryTransport::new(true));
-    let client = Client::connect(agreement(true), transport.clone(), client_limits(8))
-        .expect("client connects");
+    let client = Client::connect_with_telemetry(
+        agreement(true),
+        transport.clone(),
+        client_limits(8),
+        telemetry.clone(),
+    )
+    .expect("client connects");
     let opened = client
         .open_subscription(Arc::from(&b"terminal"[..]), Duration::from_secs(1))
         .expect("subscription opens");
@@ -726,20 +751,14 @@ fn slow_consumer_isolated_without_advancing_past_unconsumed_data() {
         .expect("peer stream opens");
     drop(peer);
     assert!(
-        client
-            .telemetry_diagnostics()
-            .expect("default telemetry is available")
+        telemetry
+            .0
+            .diagnostics()
             .contains(&ClientDiagnosticName::SlowConsumerDetected)
     );
-    assert!(
-        client
-            .telemetry_metric_series()
-            .expect("default telemetry is available")
-            .iter()
-            .any(|metric| {
-                metric.name == ClientMetricName::OverloadRejections && metric.total == 1.0
-            })
-    );
+    assert!(telemetry.0.metric_series().iter().any(|metric| {
+        metric.name == ClientMetricName::OverloadRejections && metric.total == 1.0
+    }));
 }
 
 #[test]

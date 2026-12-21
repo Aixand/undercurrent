@@ -430,7 +430,11 @@ fn typed_standard_input_close_round_trips_through_the_private_host_channel() {
     let socket = temp.path().join("session-host.sock");
     let session = SessionId::new("hosted-stdin-close").expect("session ID");
     let runtime = hosted_runtime(&socket, "daemon-stdin-close");
-    let process = spawn(&runtime, &session, &eof_launch()).expect("interactive process starts");
+    // Keep the child alive through the retry. Once it exits, the host may
+    // legitimately remove the process before a second close reaches it.
+    let release = temp.path().join("allow-exit");
+    let process =
+        spawn(&runtime, &session, &eof_launch(&release)).expect("interactive process starts");
     block_on(runtime.arm_exit(&session, &process.id)).expect("exit arms");
     let input = InputSequence::new(
         vec![
@@ -457,6 +461,7 @@ fn typed_standard_input_close_round_trips_through_the_private_host_channel() {
         block_on(runtime.close_input(&session, &process.id)).expect("close retry succeeds"),
         StandardInputClosure::AlreadyClosed
     );
+    std::fs::write(&release, b"").expect("release child after retry");
     assert_eq!(next_exit(&runtime).outcome, ProcessOutcome::Exited(0));
     wait_for_output(&runtime, &session, b"closed:before-eof");
     runtime.begin_shutdown();
@@ -686,7 +691,7 @@ fn interactive_launch() -> LaunchSpec {
     )
 }
 
-fn eof_launch() -> LaunchSpec {
+fn eof_launch(release: &std::path::Path) -> LaunchSpec {
     let limits = ExecutionLimits {
         max_arguments: 4,
         max_command_bytes: 4_096,
@@ -701,7 +706,9 @@ fn eof_launch() -> LaunchSpec {
             "/bin/sh",
             vec![
                 "-c".to_owned(),
-                "stty -echo; IFS= read -r line; if IFS= read -r unexpected; then exit 9; fi; printf 'closed:%s\\n' \"$line\"".to_owned(),
+                "stty -echo; IFS= read -r line; if IFS= read -r unexpected; then exit 9; fi; while [ ! -f \"$1\" ]; do sleep 0.02; done; printf 'closed:%s\\n' \"$line\"".to_owned(),
+                "undercurrent-test".to_owned(),
+                release.to_string_lossy().into_owned(),
             ],
             limits,
         )
