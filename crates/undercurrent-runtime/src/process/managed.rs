@@ -896,14 +896,12 @@ impl ManagedProcess {
             if remaining.is_zero() {
                 return None;
             }
-            let (next, timed_out) = self
+            // A platform timeout can fire before the monotonic deadline.
+            // Recheck both the condition and remaining grace on every wake.
+            (state, _) = self
                 .exit_changed
                 .wait_timeout(state, remaining)
                 .unwrap_or_else(|poisoned| poisoned.into_inner());
-            state = next;
-            if timed_out.timed_out() && state.observation.is_none() {
-                return None;
-            }
         }
     }
 
@@ -954,14 +952,12 @@ impl ManagedProcess {
             if remaining.is_zero() {
                 return false;
             }
-            let (next, timed_out) = self
+            // A platform timeout can fire before the monotonic deadline.
+            // Recheck both the condition and remaining grace on every wake.
+            (state, _) = self
                 .exit_changed
                 .wait_timeout(state, remaining)
                 .unwrap_or_else(|poisoned| poisoned.into_inner());
-            state = next;
-            if timed_out.timed_out() && !state.output_complete {
-                return false;
-            }
         }
     }
 
