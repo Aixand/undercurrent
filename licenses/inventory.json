@@ -1,47 +1,47 @@
 {
   "generator": "cargo-about 0.9.2 plus verified original source notices",
   "input_hashes": {
-    "Cargo.lock": "6ee21b0ae733f0cf6a9fc81df14f209dc526f84107aa916de4fa15126a253179",
-    "Cargo.toml": "f9456b56bb26226517180389d220927f8a7b721990645077b8d49d49c1c77d0f",
+    "Cargo.lock": "a680796637a213772a43266126cca25c999a502e1714ee10b91dfce130bf9a78",
+    "Cargo.toml": "0e9b02b2ba8502db9d09a960ee27b948a5a6983a33b04b4d1b2ab9a9fa79ff08",
     "LICENSE": "c94788b242f3ee3ee9141c1fd61120b60d42d22dc511d687e5a6975ed9f0a45c",
     "crates/undercurrent-application/Cargo.toml": "f18829e5b093e1c9177332d2658fb5106b101125eb3fd6498e8a127af69f062b",
     "crates/undercurrent-application/LICENSE": "c94788b242f3ee3ee9141c1fd61120b60d42d22dc511d687e5a6975ed9f0a45c",
-    "crates/undercurrent-cli/Cargo.toml": "d03ea810edb6ad25dd4059580f730724408df75a5cf244fa0967e472ce4db6bc",
+    "crates/undercurrent-cli/Cargo.toml": "9a967ba6d4a4e987b833d970eccd575cc8143d367037f1a16a8dc1026082a55c",
     "crates/undercurrent-cli/LICENSE": "c94788b242f3ee3ee9141c1fd61120b60d42d22dc511d687e5a6975ed9f0a45c",
-    "crates/undercurrent-config/Cargo.toml": "56432136881e03b0e6cd90bc81c5abdceb771e4dbfb5adaa11509a9d1edb930a",
+    "crates/undercurrent-config/Cargo.toml": "78b783e74d4c4e23f4db388c9b5b7f2b6c2d486322e6bde6e0b779a04fd72de7",
     "crates/undercurrent-config/LICENSE": "c94788b242f3ee3ee9141c1fd61120b60d42d22dc511d687e5a6975ed9f0a45c",
-    "crates/undercurrent-daemon/Cargo.toml": "cdb15fd22a621e4e37a6dfb9ab32c9bb9e11e078518134d4f560e71e383cbdff",
+    "crates/undercurrent-daemon/Cargo.toml": "8165a85ecfb2f0f8e2bd20aa8290299c61ed56922cf81a4706c4fa05073d2b66",
     "crates/undercurrent-daemon/LICENSE": "c94788b242f3ee3ee9141c1fd61120b60d42d22dc511d687e5a6975ed9f0a45c",
-    "crates/undercurrent-diagnostics/Cargo.toml": "22d5a565afccb0083d68d34b5733d87f4acf35a9b0b9cc7fc69b6758d9eebeb5",
+    "crates/undercurrent-diagnostics/Cargo.toml": "27c1b5eb0890ce2b17df2c19e2c74d7cc73a497933c1caf35d6c6b638c9164f2",
     "crates/undercurrent-diagnostics/LICENSE": "c94788b242f3ee3ee9141c1fd61120b60d42d22dc511d687e5a6975ed9f0a45c",
     "crates/undercurrent-domain/Cargo.toml": "80e2afd5ac9f1478a623f40ea7a5efe928e3a525ff10945aaaee216b8c424430",
     "crates/undercurrent-domain/LICENSE": "c94788b242f3ee3ee9141c1fd61120b60d42d22dc511d687e5a6975ed9f0a45c",
-    "crates/undercurrent-foundation/Cargo.toml": "f638b16fafb619b16c2f36e4ddc34923a429e4828f7cba44a3c8c770e92aa609",
+    "crates/undercurrent-foundation/Cargo.toml": "b04804b78a13fa2add7a81b17cfebdb5663dc36ca5c0fecfecb190c9d33d59ac",
     "crates/undercurrent-foundation/LICENSE": "c94788b242f3ee3ee9141c1fd61120b60d42d22dc511d687e5a6975ed9f0a45c",
     "crates/undercurrent-foundation/NOTICE": "b2e4db7024801b8fadddf19fa3f10adaa3a142a4cd616826ed97b855d2f140d4",
-    "crates/undercurrent-mcp/Cargo.toml": "a1a4f1dd884655951b493366eaec0adbb4015f696a43dcc9e8fb78a3d28e6801",
+    "crates/undercurrent-mcp/Cargo.toml": "83311dbd8c14feda16c510b31bc80de757e6dc48491e9fc21b3c1cfbec5017a9",
     "crates/undercurrent-mcp/LICENSE": "c94788b242f3ee3ee9141c1fd61120b60d42d22dc511d687e5a6975ed9f0a45c",
-    "crates/undercurrent-multiplex/Cargo.toml": "c38511e29f9da486599d64095b5546497378a0f593b80f0feda3e3a205c7fdc8",
+    "crates/undercurrent-multiplex/Cargo.toml": "aea9875a770c3b7d6dbbe7192c79260a7defadaa2b8ea345090b917fff33f034",
     "crates/undercurrent-multiplex/LICENSE": "c94788b242f3ee3ee9141c1fd61120b60d42d22dc511d687e5a6975ed9f0a45c",
     "crates/undercurrent-platform-macos/Cargo.toml": "6ab6a37db411d3b529db655e3dc1abdd0876c7833e3721e678edaf37671d8949",
     "crates/undercurrent-platform-macos/LICENSE": "c94788b242f3ee3ee9141c1fd61120b60d42d22dc511d687e5a6975ed9f0a45c",
     "crates/undercurrent-platform-windows/Cargo.toml": "848e4745e457edef753d9a42ec9c0914dcac825e25213944b66bcc4703946aea",
     "crates/undercurrent-platform-windows/LICENSE": "c94788b242f3ee3ee9141c1fd61120b60d42d22dc511d687e5a6975ed9f0a45c",
-    "crates/undercurrent-protocol/Cargo.toml": "6de3194717fa04f4c8aa933f92eaf25f5f8e6583c89fbfb5d4e448b7ca0657a1",
+    "crates/undercurrent-protocol/Cargo.toml": "5b6f79eb7a0fd4db3a409e147a48de7a7dffc65a6ee11ea807371a600020b4a1",
     "crates/undercurrent-protocol/LICENSE": "c94788b242f3ee3ee9141c1fd61120b60d42d22dc511d687e5a6975ed9f0a45c",
-    "crates/undercurrent-python-bridge/Cargo.toml": "f973d8410a90e0e4f1428634c44711fe129fea37fc16c2d8e12f404acb5a0032",
+    "crates/undercurrent-python-bridge/Cargo.toml": "094e25d5b3e9c316e004fd592a4473ae573e131f611ffc53c0872e71bd2bba7d",
     "crates/undercurrent-python-bridge/LICENSE": "c94788b242f3ee3ee9141c1fd61120b60d42d22dc511d687e5a6975ed9f0a45c",
-    "crates/undercurrent-runtime/Cargo.toml": "f1ccdf64ae28f9c04af6546c349caf3b9996150c46ae85be4c5798b170b0eb7a",
+    "crates/undercurrent-runtime/Cargo.toml": "8025b93a71fdb3ce3ac1bf9e717d2ae5e646468ea6653b618306549f505c15a4",
     "crates/undercurrent-runtime/LICENSE": "c94788b242f3ee3ee9141c1fd61120b60d42d22dc511d687e5a6975ed9f0a45c",
-    "crates/undercurrent-sdk/Cargo.toml": "2f439f8a2207e75c7aa6ba1e484d703a0fc42eca606155d3f5829a96bfd8b8b6",
+    "crates/undercurrent-sdk/Cargo.toml": "e7b0bb80a236b35808d6a0f3b417a19a407e2c59be29cde39b8c7c10f0a3137d",
     "crates/undercurrent-sdk/LICENSE": "c94788b242f3ee3ee9141c1fd61120b60d42d22dc511d687e5a6975ed9f0a45c",
-    "crates/undercurrent-store-sqlite/Cargo.toml": "76e6991c860bc17d9444f3e02ce0c739bcce615cbb517d891839e0af95190da2",
+    "crates/undercurrent-store-sqlite/Cargo.toml": "1aeb6cf75664ef98471a1d6c9166fd4d534eb8513d66e6f02ea7604c99b0cad1",
     "crates/undercurrent-store-sqlite/LICENSE": "c94788b242f3ee3ee9141c1fd61120b60d42d22dc511d687e5a6975ed9f0a45c",
-    "crates/undercurrent-transport-core/Cargo.toml": "eb044016337b09f5827cf08dbd255511e8e23f7768b318ef368e0e7a7389733b",
+    "crates/undercurrent-transport-core/Cargo.toml": "94ef5170684a040d1d85e771feff4f860452d1d6369c897c55963ecdf45aa84e",
     "crates/undercurrent-transport-core/LICENSE": "c94788b242f3ee3ee9141c1fd61120b60d42d22dc511d687e5a6975ed9f0a45c",
-    "crates/undercurrent-transport-local/Cargo.toml": "a00a25251148030a92c50253e3334e3deba4aac6b5bc09ce88e8a7e803b6702e",
+    "crates/undercurrent-transport-local/Cargo.toml": "807c7bc9e258a0c37e87d3074c74089841e7d28811f212610f13c10a2d94d906",
     "crates/undercurrent-transport-local/LICENSE": "c94788b242f3ee3ee9141c1fd61120b60d42d22dc511d687e5a6975ed9f0a45c",
-    "crates/undercurrent-wire/Cargo.toml": "4571fbe3d6838dd71feefff5148536d746b382dbc598d769f632a0829ee42646",
+    "crates/undercurrent-wire/Cargo.toml": "ade7c098ea54e6fcb13f81be3a583e36419243e1c990ce1b2a68580fe1e0fc9c",
     "crates/undercurrent-wire/LICENSE": "c94788b242f3ee3ee9141c1fd61120b60d42d22dc511d687e5a6975ed9f0a45c",
     "licenses/about.toml": "ed03327195468458346ca7e7c5c5559e2243f3b5d00a8ff866ed419c02f30ca4",
     "licenses/inputs/provenance.json": "347657a041b8ba60795889eb3a7d20cc65223e5b81405acad96619e4691a8cf2",
@@ -50,7 +50,7 @@
     "licenses/inputs/rust-MIT.txt": "b85dcd3e453d05982552c52b5fc9e0bdd6d23c6f8e844b984a88af32570b0cc0",
     "licenses/inputs/terminal-NOTICE.md": "e7fbaadee6ab20c28b87730a510ee5f5815d8fb4bd88d1d54d282dc2a74c0726",
     "python/LICENSE": "c94788b242f3ee3ee9141c1fd61120b60d42d22dc511d687e5a6975ed9f0a45c",
-    "python/pyproject.toml": "b2809a80833dfaada8f77b017a171eb1e5958f27be08eaa5e4191f91050e13b2",
+    "python/pyproject.toml": "4201056369b68bb3a4054ab08c951b98d05510985b829101cab8102908e62f01",
     "rust-toolchain.toml": "24ef3b9d3edbd850aa386cb0a98e10450b0030991a4537cb359f54d49dbbb33a",
     "scripts/release/third_party_licenses.py": "6d1527e002a93e54e596d0ca202e8b37827946b4d468f27a4ee7c7273b788887",
     "vendor/README.md": "a6c8bea8dd5a3936244beb4544c8fca24c7e48dcddbc8f292c12198f8c3c6e9a",
@@ -153,7 +153,7 @@
   },
   "output_hashes": {
     "RUST-STDLIB.html": "90567e2718bf7fd65a71a3a43c5596488e80e5f51ed02bfea6fec54458b5f3d1",
-    "THIRD-PARTY-NOTICES.txt": "25a8c82595c833bb14676def9abbfc716b369850e3ba3d389dc3af9c5091d632"
+    "THIRD-PARTY-NOTICES.txt": "2760d34962ae3e6f0d0510066ecf90e16d79e757bc91a556fba5ca326ce3f36d"
   },
   "packages": [
     {
@@ -3592,7 +3592,7 @@
       "version": "2.3.2"
     },
     {
-      "archive_sha256": "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd",
+      "archive_sha256": "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe",
       "declared_license": "Apache-2.0 OR MIT",
       "name": "pin-project-lite",
       "notice_ids": [
@@ -3618,7 +3618,7 @@
           "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
         }
       ],
-      "version": "0.2.17"
+      "version": "0.2.19"
     },
     {
       "archive_sha256": "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548",
@@ -4441,7 +4441,7 @@
       "version": "1.2.0"
     },
     {
-      "archive_sha256": "4148590afebada386688f18773da617792bf2ef03ffc1e4cbd2b1d45b023e0ba",
+      "archive_sha256": "8437a8b4601ee770ce0c773480d21c760ee62f8fd64acfa662c4ab70a984f7a9",
       "declared_license": "MIT OR Apache-2.0",
       "name": "serde",
       "notice_ids": [
@@ -4467,7 +4467,7 @@
           "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
         }
       ],
-      "version": "1.0.229"
+      "version": "1.0.230"
     },
     {
       "archive_sha256": "a15e3bc297370dc9c526bcf0986f29167a9286cfaad404f2f572b3074dabe5ec",
@@ -4499,7 +4499,7 @@
       "version": "0.0.28"
     },
     {
-      "archive_sha256": "67dca2c9c51e58a4791a4b1ed58308b39c64224d349a935ab5039aa360942a48",
+      "archive_sha256": "10d1b8f4d9b0d838d1d99669695e4f1624eee663c864b8082bf19e9ee97d9d28",
       "declared_license": "MIT OR Apache-2.0",
       "name": "serde_core",
       "notice_ids": [
@@ -4525,10 +4525,10 @@
           "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
         }
       ],
-      "version": "1.0.229"
+      "version": "1.0.230"
     },
     {
-      "archive_sha256": "e7a5d71263a5a7d47b41f6b3f06ba276f10cc18b0931f1799f710578e2309348",
+      "archive_sha256": "b0ae7ca74a3d1f19b1f0505dd53c9be96d8f4b54175516764124da7422cfb85e",
       "declared_license": "MIT OR Apache-2.0",
       "name": "serde_derive",
       "notice_ids": [
@@ -4554,7 +4554,7 @@
           "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
         }
       ],
-      "version": "1.0.229"
+      "version": "1.0.230"
     },
     {
       "archive_sha256": "f852137cce035d6a4df67ccce505ff6b3e9fd3a10e3e52b24dc71e650bb1a9bd",
@@ -4586,7 +4586,7 @@
       "version": "0.30.0"
     },
     {
-      "archive_sha256": "c841b55ecdae098c80dcae9cf767f6f8a0c2cdb3416bbef72181df4d0fe73f14",
+      "archive_sha256": "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc",
       "declared_license": "MIT OR Apache-2.0",
       "name": "serde_json",
       "notice_ids": [
@@ -4612,7 +4612,7 @@
           "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
         }
       ],
-      "version": "1.0.151"
+      "version": "1.0.157"
     },
     {
       "archive_sha256": "fe52319a927259afbfa5180c5157cd8167edfd3e8c254f9558c7fef44c5649f2",

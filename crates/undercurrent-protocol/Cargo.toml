@@ -14,7 +14,7 @@ name = "undercurrent_protocol"
 undercurrent-foundation.workspace = true
 uuid.workspace = true
 serde.workspace = true
-serde_json = "1.0.151"
+serde_json = "1.0.157"
 
 [lints]
 workspace = true

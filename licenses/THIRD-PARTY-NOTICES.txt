@@ -867,7 +867,7 @@ pub(super) use self::storage::{AlignedStorage, LIMBS_PER_CHUNK};
 ==============================================================================
 Notice 0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594
 num-conv 0.2.2: LICENSE-Apache
-pin-project-lite 0.2.17: LICENSE-APACHE
+pin-project-lite 0.2.19: LICENSE-APACHE
 simdutf8 0.1.5: LICENSE-Apache
 time 0.3.55: LICENSE-Apache
 time-core 0.1.9: LICENSE-Apache
@@ -2152,7 +2152,7 @@ linux-raw-sys 0.4.15: LICENSE-MIT
 once_cell 1.21.4: LICENSE-MIT
 parking 2.2.1: LICENSE-MIT
 pastey 0.2.3: LICENSE-MIT
-pin-project-lite 0.2.17: LICENSE-MIT
+pin-project-lite 0.2.19: LICENSE-MIT
 proc-macro2 1.0.107: LICENSE-MIT
 quote 1.0.47: LICENSE-MIT
 ref-cast 1.0.27: LICENSE-MIT
@@ -2160,12 +2160,12 @@ ref-cast-impl 1.0.27: LICENSE-MIT
 rustix 0.38.44: LICENSE-MIT
 rustix 1.1.6: LICENSE-MIT
 rustversion 1.0.23: LICENSE-MIT
-serde 1.0.229: LICENSE-MIT
+serde 1.0.230: LICENSE-MIT
 serde-saphyr 0.0.28: LICENSE-MIT
-serde_core 1.0.229: LICENSE-MIT
-serde_derive 1.0.229: LICENSE-MIT
+serde_core 1.0.230: LICENSE-MIT
+serde_derive 1.0.230: LICENSE-MIT
 serde_derive_internals 0.30.0: LICENSE-MIT
-serde_json 1.0.151: LICENSE-MIT
+serde_json 1.0.157: LICENSE-MIT
 syn 2.0.119: LICENSE-MIT
 syn 3.0.3: LICENSE-MIT
 thiserror 1.0.69: LICENSE-MIT
@@ -3839,12 +3839,12 @@ ref-cast 1.0.27: LICENSE-APACHE
 ref-cast-impl 1.0.27: LICENSE-APACHE
 rustversion 1.0.23: LICENSE-APACHE
 ryu-js 1.0.3: LICENSE-APACHE
-serde 1.0.229: LICENSE-APACHE
+serde 1.0.230: LICENSE-APACHE
 serde-saphyr 0.0.28: LICENSE-APACHE
-serde_core 1.0.229: LICENSE-APACHE
-serde_derive 1.0.229: LICENSE-APACHE
+serde_core 1.0.230: LICENSE-APACHE
+serde_derive 1.0.230: LICENSE-APACHE
 serde_derive_internals 0.30.0: LICENSE-APACHE
-serde_json 1.0.151: LICENSE-APACHE
+serde_json 1.0.157: LICENSE-APACHE
 syn 2.0.119: LICENSE-APACHE
 syn 3.0.3: LICENSE-APACHE
 thiserror 1.0.69: LICENSE-APACHE
