@@ -2,6 +2,11 @@ name: Product installer
 on:
   workflow_call:
   workflow_dispatch:
+    inputs:
+      prepare-release-assets:
+        description: Assemble release archives from the qualified candidate
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -55,12 +60,17 @@ jobs:
           RELEASE_TAG: ${{ github.ref_name }}
         run: python scripts/release/automation.py crates-check
       - name: Prepare versioned release downloads
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.prepare-release-assets
+        shell: bash
         env:
-          RELEASE_TAG: ${{ github.ref_name }}
-        run: python scripts/release/automation.py archive
+          RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: |
+          if [[ -z "$RELEASE_TAG" ]]; then
+            RELEASE_TAG=$(python -c 'import tomllib; from pathlib import Path; print("v" + tomllib.loads(Path("installation.toml").read_text())["workspace"]["version"])')
+          fi
+          python scripts/release/automation.py archive --tag "$RELEASE_TAG"
       - name: Upload versioned release downloads
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.prepare-release-assets
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-assets-${{ runner.os }}-${{ runner.arch }}

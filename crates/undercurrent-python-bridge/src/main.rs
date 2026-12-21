@@ -198,7 +198,7 @@ fn run(out: &Output) -> Result<(), Box<dyn std::error::Error>> {
     )?;
     emit(
         out,
-        json!({"type":"ready", "protocol":env!("CARGO_PKG_VERSION")}),
+        json!({"type":"ready", "protocol":undercurrent_protocol::RELEASE_VERSION}),
     );
     let mut active: BTreeMap<String, Active> = BTreeMap::new();
     let count = Arc::new(AtomicUsize::new(0));

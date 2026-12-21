@@ -7,10 +7,10 @@
     "edge": {
       "consumer": {
         "name": "undercurrent-runtime",
-        "version": "0.1.0-beta",
+        "version": "0.1.0-beta.1",
         "source": null,
         "path": "crates/undercurrent-runtime",
-        "package_id": "path:crates/undercurrent-runtime#0.1.0-beta"
+        "package_id": "path:crates/undercurrent-runtime#0.1.0-beta.1"
       },
       "dependency": {
         "name": "vte",

@@ -20,7 +20,7 @@ def inventory(root):
     except (OSError, subprocess.CalledProcessError):
         # Source archives and the focused fixture tests do not require Git metadata.
         ignored = {'.git', 'target', 'build', 'dist', '.venv', 'node_modules', '__pycache__'}
-        return sorted(str(p.relative_to(root)) for p in root.rglob('*.md') if not ignored.intersection(p.relative_to(root).parts))
+        return sorted(p.relative_to(root).as_posix() for p in root.rglob('*.md') if not ignored.intersection(p.relative_to(root).parts))
 
 
 def audit(root, names=None):

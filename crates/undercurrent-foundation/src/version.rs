@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
-//! The single supported Undercurrent release identity.
+//! The single supported Undercurrent protocol and storage identity.
 
 use serde::{Deserialize, Serialize};
 
-/// Release identity shared by packages, schemas and protocol metadata.
-pub const RELEASE_VERSION: &str = env!("CARGO_PKG_VERSION");
+/// Identity shared by the wire protocol, persisted state, and configuration.
+///
+/// A new package version keeps this identity when those formats are compatible.
+pub const RELEASE_VERSION: &str = "0.1.0-beta";
 
 /// Exact release marker. Deserialization rejects every other release.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -33,7 +35,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn release_marker_matches_package_and_rejects_other_versions() {
+    fn release_marker_matches_the_compatibility_identity_and_rejects_other_versions() {
         assert_eq!(
             serde_json::to_value(ReleaseVersion::Current).unwrap(),
             RELEASE_VERSION

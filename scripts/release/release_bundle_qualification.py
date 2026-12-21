@@ -25,7 +25,8 @@ PROVENANCE_SCHEMA = "undercurrent.local-provenance/v0.1.0-beta"
 LICENSE_SCHEMA = "undercurrent.license-metadata/v0.1.0-beta"
 ADVERSARIAL_SCHEMA = "undercurrent.release-bundle-adversarial/v0.1.0-beta"
 COORDINATE = "undercurrent"
-VERSION = "0.1.0-beta"
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+VERSION = json.loads((PROJECT_ROOT / "undercurrent-package.json").read_text(encoding="utf-8"))["version"]
 PLATFORM = "linux-x86_64-gnu"
 PLATFORMS = (PLATFORM, "macos-arm64", "macos-x86_64", "windows-x86_64-msvc")
 SHARE = "share/undercurrent"
@@ -55,7 +56,6 @@ PTY_LICENSE_FILE = f"{SHARE}/THIRD-PARTY-LICENSES/portable-pty-0.9.0-MIT.txt"
 PTY_PROVENANCE_FILE = f"{SHARE}/third-party/portable-pty-0.9.0.provenance.json"
 PTY_LICENSE_SHA256 = "89d78d84ebdf7c396981857e3cff221be2f93e7df2d1a26e5c4cd8ff059694cf"
 PTY_PROVENANCE_SHA256 = "ae105522e62142547b5fa637f02a9940973abd17c5ad01e96e3b325e2ceb6705"
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
 CONPTY_ROOT = PROJECT_ROOT / "vendor/portable-pty/conpty"
 CONPTY_PROVENANCE_FILE = f"{SHARE}/third-party/conpty.provenance.json"
 CONPTY_PROVENANCE_SHA256 = "9df8dad1a3ed98714bc4173f31c51f984388aa2a68a568eec034a8ce12114684"
@@ -504,7 +504,7 @@ def assemble(args: argparse.Namespace) -> dict[str, Any]:
                     "sha256": digest_file(output / VTE_UNSAFE_AUDIT_FILE),
                 },
                 {
-                    "coordinate": "undercurrent-foundation@0.1.0-beta#attribution",
+                    "coordinate": f"undercurrent-foundation@{VERSION}#attribution",
                     "kind": "source_attribution",
                     "sha256": digest_file(output / FOUNDATION_NOTICE_FILE),
                 },
@@ -527,7 +527,7 @@ def assemble(args: argparse.Namespace) -> dict[str, Any]:
             "coordinate": COORDINATE,
             "package_version": VERSION,
             "platform": PLATFORM,
-            "layout": "operator_selected_prefix/0.1.0-beta",
+            "layout": f"operator_selected_prefix/{VERSION}",
             "artifacts": [
                 {
                     "role": role,
@@ -751,7 +751,7 @@ def verify(root_value: Path | str) -> dict[str, Any]:
             "sha256": checksums[VTE_UNSAFE_AUDIT_FILE],
         },
         {
-            "coordinate": "undercurrent-foundation@0.1.0-beta#attribution",
+            "coordinate": f"undercurrent-foundation@{VERSION}#attribution",
             "kind": "source_attribution",
             "sha256": checksums[FOUNDATION_NOTICE_FILE],
         },
@@ -1223,7 +1223,7 @@ def synthetic_bundle(root: Path) -> None:
                     "sha256": digest_file(root / VTE_UNSAFE_AUDIT_FILE),
                 },
                 {
-                    "coordinate": "undercurrent-foundation@0.1.0-beta#attribution",
+                    "coordinate": f"undercurrent-foundation@{VERSION}#attribution",
                     "kind": "source_attribution",
                     "sha256": digest_file(root / FOUNDATION_NOTICE_FILE),
                 },
@@ -1246,7 +1246,7 @@ def synthetic_bundle(root: Path) -> None:
             "coordinate": COORDINATE,
             "package_version": VERSION,
             "platform": PLATFORM,
-            "layout": "operator_selected_prefix/0.1.0-beta",
+            "layout": f"operator_selected_prefix/{VERSION}",
             "artifacts": [
                 {
                     "role": role,

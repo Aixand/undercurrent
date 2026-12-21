@@ -238,8 +238,10 @@ def validate_allowed_graph(allowed):
             raise SystemExit("error: duplicate resolved vte edges are not normalized")
         unexpected = copy.deepcopy(sample)
         unexpected["consumer"] = dict(unexpected["consumer"])
-        unexpected["consumer"]["name"] = "undercurrent-daemon"
-        unexpected["consumer"]["package_id"] = "path:crates/undercurrent-daemon#0.1.0-beta"
+        consumer = unexpected["consumer"]
+        consumer["name"] = "undercurrent-daemon"
+        consumer["path"] = "crates/undercurrent-daemon"
+        consumer["package_id"] = f"path:{consumer['path']}#{consumer['version']}"
         if len(normalize_vte_resolved_edges([sample, unexpected])) != 2:
             raise SystemExit("error: distinct resolved vte consumers were collapsed")
 

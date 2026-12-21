@@ -14,6 +14,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[3]
 HELPER = ROOT / "scripts/release/release_bundle_qualification.py"
+VERSION = json.loads((ROOT / "undercurrent-package.json").read_text())["version"]
 
 
 def main():
@@ -106,7 +107,7 @@ def main():
             print("PASS same-version replacement preserves durable session state", flush=True)
         finally:
             uc("daemon", "stop", check=False)
-        archive = args.output_dir / f"undercurrent-0.1.0-beta-{target}.tar"
+        archive = args.output_dir / f"undercurrent-{VERSION}-{target}.tar"
         result = helper("archive", "--bundle", bundle, "--output", archive)
         second = base / "second.tar"
         helper("archive", "--bundle", bundle, "--output", second)
