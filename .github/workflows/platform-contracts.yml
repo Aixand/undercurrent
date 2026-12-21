@@ -77,7 +77,19 @@ jobs:
         if: runner.os == 'macOS'
         env:
           UC_CI_LOG_NAME: install-macos-fish-fixture
-        run: brew install fish
+        # Homebrew no longer ships Fish bottles for Intel macOS. Use the same
+        # upstream universal binary on both runners, outside the system prefix.
+        run: |
+          version=4.9.3
+          archive="fish-$version.app.zip"
+          cd "$RUNNER_TEMP"
+          curl --fail --location --retry 3 --max-time 120 --output "$archive" \
+            "https://github.com/fish-shell/fish-shell/releases/download/$version/$archive"
+          echo "3619fa92d540ed0dff4816594429290550d21b92226e0523457e5f0242c5e9a8  $archive" | shasum -a 256 --check
+          unzip -q "$archive"
+          fish_bin="$RUNNER_TEMP/fish-$version.app/Contents/Resources/base/usr/local/bin"
+          "$fish_bin/fish" --version
+          echo "$fish_bin" >> "$GITHUB_PATH"
       - name: Install repository Rust toolchain
         env:
           UC_CI_LOG_NAME: install-repository-rust-toolchain
